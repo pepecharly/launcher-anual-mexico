@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package io.github.granmasterjc.launcher.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -40,7 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -143,12 +141,16 @@ fun PantallaInicio(
                 style = TextStyle(fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f), shadow = SOMBRA),
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
+            // Al bajar desde el carrusel, el foco va SIEMPRE a "Todas las apps" (la de la izquierda).
+            // (focusRestorer no bastaba: la TV elegía el botón más cercano, Ajustes.)
+            val primerBoton = remember { FocusRequester() }
             EscalaTodo(ajustes.tamanoApps.factor) {
                 if (vistaPrevia) CarruselEstatico(apps, tema, decos, marca("apps"))
                 else Carrusel(
                     apps = apps, indice = indice, onIndice = { indice = it }, tema = tema, decos = decos,
                     tiempo = tiempo, efectos = efectos, focusRequester = focoCarrusel,
                     onAbrir = onAbrirApp,
+                    modifier = Modifier.focusProperties { down = primerBoton },
                 )
             }
             if (ajustes.agendaLugar == "ABAJO") {
@@ -156,11 +158,8 @@ fun PantallaInicio(
                     LetreroAgenda(agenda, acento, activo, marca("agenda"))
                 }
             }
-            // Al bajar desde el carrusel, el foco cae primero en "Todas las apps" (la de la izquierda);
-            // después recuerda el último botón usado.
-            val primerBoton = remember { FocusRequester() }
             Row(
-                Modifier.fillMaxWidth().focusRestorer { primerBoton },
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
             ) {
                 if (vistaPrevia) {

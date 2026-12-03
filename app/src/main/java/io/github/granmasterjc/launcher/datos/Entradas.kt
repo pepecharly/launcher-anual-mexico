@@ -10,24 +10,47 @@ import android.util.Log
 import io.github.granmasterjc.launcher.ReproductorEntrada
 import io.github.granmasterjc.launcher.servicio.HomeRedirectService
 
-/** Una entrada física de la TV: HDMI 1, el sintonizador de antena y cable… */
+/**
+ * Una entrada física de la TV: un puerto HDMI (con el aparato que tenga conectado) o el
+ * sintonizador de antena y cable. La PlayStation en HDMI 4 es UN solo renglón: "HDMI 4 · PlayStation 4".
+ */
 data class Entrada(
+    /** Id del puerto (HW4, HW7…): no cambia, y con él se guarda el nombre propio. */
     val id: String,
-    /** Nombre que da la TV ("HDMI 1", "PlayStation 4"). */
+    /** Nombre del puerto que da la TV ("HDMI 4"). */
     val nombre: String,
     val tipo: Int,
-    /** 0 = conectado, 1 = en espera, 2 = sin conectar (TvInputManager.INPUT_STATE_*). */
+    /** Estado del puerto: 0 = conectado, 1 = en reposo, 2 = sin cable (TvInputManager.INPUT_STATE_*). */
     val estado: Int,
-    /** Nombre de la entrada madre si es un aparato HDMI-CEC ("HDMI 1" para la PlayStation). */
-    val madre: String = "",
+    /** Aparato HDMI-CEC conectado ("PlayStation 4", "NintendoSwitch"), si la TV lo reconoce. */
+    val dispositivo: String = "",
+    /**
+     * Entrada que se abre. Si hay aparato CEC, se abre la del aparato: así la TV le manda
+     * <Set Stream Path>, que lo despierta si tiene activado el enlace de dispositivos HDMI.
+     */
+    val sintonizar: String = id,
 ) {
     val esSintonizador get() = tipo == TvInputInfo.TYPE_TUNER
+
+    /** Lo que se vio la última vez que se abrió (en esta sesión): true = imagen, false = sin señal. */
+    val senal: Boolean? get() = Entradas.senal[id]
+
     val textoEstado get() = when (estado) {
-        TvInputManager.INPUT_STATE_CONNECTED -> "Conectado"
-        TvInputManager.INPUT_STATE_CONNECTED_STANDBY -> "En espera"
-        else -> "Sin conectar"
+        TvInputManager.INPUT_STATE_CONNECTED -> when (senal) {
+            true -> "Con señal"
+            false -> "Conectado, sin señal"
+            null -> "Cable conectado"
+        }
+        TvInputManager.INPUT_STATE_CONNECTED_STANDBY -> "En reposo"
+        else -> "Sin cable"
     }
-    val activa get() = estado != TvInputManager.INPUT_STATE_DISCONNECTED
+
+    /** 0 = verde (con señal), 1 = amarillo (en reposo o sin señal), 2 = gris (sin cable). */
+    val nivel get() = when {
+        estado == TvInputManager.INPUT_STATE_DISCONNECTED -> 2
+        estado == TvInputManager.INPUT_STATE_CONNECTED_STANDBY || senal == false -> 1
+        else -> 0
+    }
 }
 
 /** Cómo se cambia de entrada. Se elige en la pantalla Entradas. */
@@ -53,6 +76,9 @@ object Entradas {
     private const val TAG = "MiLauncher"
     private const val TV_EN_VIVO = "com.amazon.tv.livetv"
 
+    /** Si hubo imagen la última vez que se abrió cada puerto (solo mientras la app sigue abierta). */
+    val senal = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
     fun listar(context: Context): List<Entrada> = try {
         val tim = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
         val todas = tim?.tvInputList.orEmpty()
@@ -70,17 +96,24 @@ object Entradas {
                 else -> false
             }
         }
-        val nombres = fisicas.associate { it.id to nombreDe(context, it) }
-        fisicas.map { info ->
+        fun estadoDe(id: String) =
+            runCatching { tim!!.getInputState(id) }.getOrDefault(TvInputManager.INPUT_STATE_CONNECTED)
+        val ids = fisicas.map { it.id }.toSet()
+        // Aparatos HDMI-CEC (PlayStation, Nintendo): se juntan con su puerto (parentId).
+        val aparatos = fisicas.filter { it.parentId != null && it.parentId in ids }.groupBy { it.parentId!! }
+        fisicas.filter { it.parentId == null || it.parentId !in ids }.map { info ->
+            val aparato = aparatos[info.id]?.firstOrNull()
             Entrada(
                 id = info.id,
-                nombre = nombres.getValue(info.id),
+                nombre = nombreDe(context, info),
                 tipo = info.type,
-                estado = runCatching { tim!!.getInputState(info.id) }.getOrDefault(TvInputManager.INPUT_STATE_CONNECTED),
-                madre = info.parentId?.let { nombres[it] }.orEmpty(),
+                // El estado del puerto refleja si el aparato está encendido (0) o en reposo (1).
+                estado = estadoDe(info.id),
+                dispositivo = aparato?.let { nombreDe(context, it) }.orEmpty(),
+                sintonizar = aparato?.id ?: info.id,
             )
-        }.sortedWith(compareBy({ it.esSintonizador }, { (it.madre.ifEmpty { it.nombre }) + "\u0000" + it.nombre }))
-            .also { Log.i(TAG, "Entradas: ${it.joinToString { e -> "${e.nombre} [${e.estado}]" }}") }
+        }.sortedWith(compareBy({ it.esSintonizador }, { it.nombre }))
+            .also { Log.i(TAG, "Entradas: ${it.joinToString { e -> "${e.nombre}${if (e.dispositivo.isNotEmpty()) " · " + e.dispositivo else ""} [${e.estado}]" }}") }
     } catch (e: Exception) {
         Log.w(TAG, "No se pudieron leer las entradas de la TV", e)
         emptyList()
@@ -96,14 +129,15 @@ object Entradas {
     /** Cambia a la entrada. Devuelve un aviso para el usuario, o "" si se abrió. */
     fun abrir(context: Context, entrada: Entrada, forma: FormaEntrada): String {
         if (entrada.esSintonizador) return abrirTvEnVivo(context, entrada)
-        Log.i(TAG, "Cambio a la entrada ${entrada.nombre} (${entrada.id}), forma $forma")
+        Log.i(TAG, "Cambio a la entrada ${entrada.nombre} (${entrada.sintonizar}), forma $forma")
         return when (forma) {
             FormaEntrada.AUTO, FormaEntrada.DENTRO -> try {
                 context.startActivity(
                     Intent(context, ReproductorEntrada::class.java)
                         .putExtra(ReproductorEntrada.EXTRA_ID, entrada.id)
+                        .putExtra(ReproductorEntrada.EXTRA_SINTONIZAR, entrada.sintonizar)
                         .putExtra(ReproductorEntrada.EXTRA_NOMBRE, entrada.nombre)
-                        .putExtra(ReproductorEntrada.EXTRA_MADRE, entrada.madre)
+                        .putExtra(ReproductorEntrada.EXTRA_DISPOSITIVO, entrada.dispositivo)
                         .putExtra(ReproductorEntrada.EXTRA_RESPALDO, forma == FormaEntrada.AUTO)
                 )
                 ""
@@ -118,14 +152,15 @@ object Entradas {
 
     /** Abre el inicio de Amazon y le pide al servicio de accesibilidad que apriete la entrada. */
     fun porAmazon(context: Context, entrada: Entrada): String {
-        if (!HomeRedirectService.pulsarEntrada(context, listOf(entrada.nombre, entrada.madre).filter { it.isNotBlank() })) {
+        // En el inicio de Amazon se busca primero el aparato ("PlayStation 4"): así Amazon lo enciende por CEC.
+        if (!HomeRedirectService.pulsarEntrada(context, listOf(entrada.dispositivo, entrada.nombre).filter { it.isNotBlank() })) {
             return "Para esta forma hace falta el servicio de accesibilidad (Ajustes → Botón Inicio). " + avisoControl(entrada)
         }
         return ""
     }
 
     fun avisoControl(entrada: Entrada) =
-        "Para ver ${entrada.madre.ifEmpty { entrada.nombre }}, use el botón de entradas del control de la TV."
+        "Para ver ${entrada.dispositivo.ifEmpty { entrada.nombre }}, use el botón de entradas del control de la TV."
 
     /** Antena y cable: los abre TV en vivo de Amazon (el PIN es el control parental de Amazon). */
     private fun abrirTvEnVivo(context: Context, entrada: Entrada): String {

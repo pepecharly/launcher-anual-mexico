@@ -44,11 +44,13 @@ import kotlinx.coroutines.withContext
 
 private val FONDO = Color(0xFF0B1D3A)
 private val VERDE = Color(0xFF66BB6A)
+private val AMARILLO = Color(0xFFFFCA28)
+private val GRIS = Color.White.copy(alpha = 0.55f)
 
-/** Nombre que se muestra: "HDMI 1 · PlayStation" (alias del usuario o aparato HDMI-CEC). */
+/** Nombre que se muestra: "HDMI 4 · PlayStation 4". El nombre del usuario reemplaza al del aparato. */
 private fun titulo(e: Entrada, alias: String?): String {
-    val base = if (e.madre.isNotEmpty()) "${e.madre} · ${e.nombre}" else e.nombre
-    return if (alias.isNullOrBlank()) base else "$base · $alias"
+    val segundo = alias?.takeIf { it.isNotBlank() } ?: e.dispositivo
+    return if (segundo.isEmpty()) e.nombre else "${e.nombre} · $segundo"
 }
 
 /**
@@ -73,6 +75,15 @@ internal fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit, onTv: () -
     val forma = FormaEntrada.entries.firstOrNull { it.name == ajustes.formaEntrada } ?: FormaEntrada.AUTO
     val pedirPermiso = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { recarga++ }
     LaunchedEffect(Unit) { runCatching { primerFoco.requestFocus() } }
+    // Al volver del HDMI (o de VLC) se leen otra vez los estados: "con señal", "sin señal"…
+    val ciclo = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(ciclo) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+            if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) recarga++
+        }
+        ciclo.lifecycle.addObserver(obs)
+        onDispose { ciclo.lifecycle.removeObserver(obs) }
+    }
 
     Box(Modifier.fillMaxSize().background(FONDO)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 64.dp, vertical = 32.dp)) {
@@ -92,7 +103,7 @@ internal fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit, onTv: () -
                         BotonTexto((if (e.esSintonizador) "📡  " else "⎆  ") + titulo(e, suAlias), {
                             mensaje = Entradas.abrir(context, e, forma)
                         }, if (i == 0) Modifier.focusRequester(primerFoco) else Modifier)
-                        Estado(e.activa, e.textoEstado)
+                        Estado(e.nivel, e.textoEstado)
                         BotonTexto("✎ Nombre", { editando = e.id; alias = suAlias.orEmpty() })
                     }
                     if (editando == e.id) {
@@ -119,6 +130,9 @@ internal fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit, onTv: () -
                 FormaEntrada.AMAZON -> "Con el inicio de Amazon: el servicio de accesibilidad abre el inicio de Amazon y aprieta la entrada."
                 FormaEntrada.AVISO -> "Solo avisar: le recuerda usar el botón de entradas del control."
             })
+            Nota("Verde: con imagen o cable conectado. Amarillo: el aparato está en reposo o no manda señal. Gris: sin cable. " +
+                "Para que una consola (PlayStation, Nintendo) se encienda sola al elegirla, active en la consola el " +
+                "enlace de dispositivos HDMI (PS4: Ajustes → Sistema → Activar enlace de dispositivos HDMI).")
             Nota("Antena y cable usan un solo sintonizador y se abren en TV en vivo de Amazon. Si pide el PIN de Prime Video, " +
                 "es el control parental de Amazon: se apaga en Ajustes de Fire TV → Preferencias → Control parental.")
 
@@ -172,15 +186,16 @@ internal fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit, onTv: () -
 }
 
 @Composable
-private fun Estado(activa: Boolean, texto: String) {
-    Text((if (activa) "● " else "○ ") + texto, color = if (activa) VERDE else Color.White.copy(alpha = 0.55f), fontSize = 16.sp)
+private fun Estado(nivel: Int, texto: String) {
+    val color = when (nivel) { 0 -> VERDE; 1 -> AMARILLO; else -> GRIS }
+    Text((if (nivel < 2) "● " else "○ ") + texto, color = color, fontSize = 16.sp)
 }
 
 @Composable
 private fun FilaConexion(c: Conexion) {
     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(c.nombre, color = Color.White, fontSize = 18.sp, modifier = Modifier.width(260.dp))
-        Estado(c.activa, if (c.activa) "Activa" else "Inactiva")
+        Estado(if (c.activa) 0 else 2, if (c.activa) "Activa" else "Inactiva")
         Spacer(Modifier.width(20.dp))
         Text(c.detalle, color = Color.White.copy(alpha = 0.75f), fontSize = 16.sp)
     }

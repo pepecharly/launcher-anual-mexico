@@ -218,3 +218,20 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - nuevas secciones: "Antes de instalar" (respaldo, modo de desarrollador, ADB para que un asistente de IA ayude) y "Cómo dejar la TV como estaba";
    - créditos, invitación a compartir y dar estrellas (las redes del autor se agregan después);
    - donaciones solo para la versión completa (versión 2).
+
+## 03-dic-2026: Arreglos de la prueba de la 0.5.0 en la TV (0.5.1)
+
+En la TV real, la 0.5.0 ya abre HDMI 1 y HDMI 4 dentro del launcher, sin TV en vivo y sin PIN. El proyecto WiFi reportó cuatro detalles:
+
+1. **A. Sin señal = pantalla negra.**
+   - Ahora sale "Cargando…" y luego el aviso "HDMI 1: sin señal. Encienda el aparato…".
+   - En esta TV la capa de video tapa los textos, por eso el TvView se oculta mientras no hay imagen.
+   - OK vuelve a intentar.
+2. **B. La PS4 salía dos veces.**
+   - Cada aparato HDMI-CEC (PlayStation, Nintendo) se junta con su puerto en un solo renglón: "HDMI 4 · PlayStation 4".
+   - Estados nuevos con color propio: con señal o cable conectado (verde), en reposo o sin señal (amarillo), sin cable (gris).
+3. **C. Foco al bajar.** Desde el carrusel, ahora siempre va a "Todas las apps". `focusRestorer` no bastaba.
+4. **D. La PS4 no se encendía.**
+   - Ahora se abre la entrada del aparato CEC y no la del puerto. Así la TV le manda `<Set Stream Path>`.
+   - Si sigue sin señal, OK la abre desde el inicio de Amazon (con el servicio de accesibilidad), que sí puede encenderla.
+   - En la consola debe estar activo "Activar enlace de dispositivos HDMI".
