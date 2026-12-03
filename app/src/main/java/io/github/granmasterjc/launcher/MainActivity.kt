@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         enPantalla = true
+        ajustes.pausaHasta = 0L // si el usuario vuelve al launcher, se acaba la pausa de "usar el inicio de Amazon"
     }
 
     override fun onPause() {

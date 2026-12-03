@@ -106,3 +106,17 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - se revisó el APK: trae los temas y las fuentes, es `internalOnly` e incluye armeabi-v7a.
 
 **Siguiente paso:** instalar el APK 0.2.0 en la TV desde el proyecto WiFi y probarlo.
+
+## 03-dic-2026: Primera prueba en la TV y arreglo de "Entradas" (0.2.1)
+
+1. Resultado de la prueba del APK 0.2.0 en la TV (instalado desde el proyecto WiFi):
+   - se ve muy bien;
+   - abre apps y regresa al launcher sin problemas;
+   - va fluido;
+   - el efecto del clima se ve bien.
+2. Error encontrado: **Entradas** abría el inicio de Amazon y pausaba 30 min la redirección. Al apagar y encender la TV la pausa seguía, así que el launcher ya no volvía.
+3. Arreglo en la versión 0.2.1:
+   - **Entradas** ahora muestra las entradas HDMI de la TV (`TvInputManager`) y cambia directo a la elegida (`TvContract.buildChannelUriForPassthroughInput`), sin pasar por el inicio de Amazon. Queda como opción "Ir al inicio de Amazon".
+   - La pausa se cancela al apagar la pantalla (`ACTION_SCREEN_OFF`), al arrancar el servicio (encender o reiniciar la TV) y al volver a abrir el launcher.
+4. También se reportó que no abrían **Ajustes** ni **Todas las apps**. Falta el registro (logcat) de la TV para saber si fue por la pausa o por un cierre de la app.
+5. `launcher-anual-mexico-0.2.1.apk` compiló sin errores ni advertencias (5.6 MB).

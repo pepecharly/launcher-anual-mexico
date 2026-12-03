@@ -1,11 +1,15 @@
 package io.github.granmasterjc.launcher.servicio
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.SystemClock
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import io.github.granmasterjc.launcher.MainActivity
+import androidx.core.content.ContextCompat
 import io.github.granmasterjc.launcher.datos.Ajustes
 
 /**
@@ -16,6 +20,27 @@ import io.github.granmasterjc.launcher.datos.Ajustes
 class HomeRedirectService : AccessibilityService() {
 
     private var ultimaVez = 0L
+
+    /** Al apagar la TV se cancela la pausa: al encender, Inicio vuelve a abrir este launcher. */
+    private val alApagar = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            Log.i(TAG, "Pantalla apagada: se cancela la pausa")
+            Ajustes(c).pausaHasta = 0L
+        }
+    }
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        // El servicio arranca al encender o reiniciar la TV: nunca empezar en pausa.
+        Ajustes(this).pausaHasta = 0L
+        ContextCompat.registerReceiver(this, alApagar, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        Log.i(TAG, "Servicio de Inicio conectado")
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(alApagar) }
+        super.onDestroy()
+    }
 
     override fun onAccessibilityEvent(evento: AccessibilityEvent?) {
         if (evento == null || evento.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return

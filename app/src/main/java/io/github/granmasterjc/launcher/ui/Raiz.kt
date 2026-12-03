@@ -47,6 +47,7 @@ import io.github.granmasterjc.launcher.datos.Ajustes
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
 import io.github.granmasterjc.launcher.datos.Efectos
+import io.github.granmasterjc.launcher.datos.Entradas
 import io.github.granmasterjc.launcher.datos.Lugar
 import io.github.granmasterjc.launcher.datos.MomentoDia
 import io.github.granmasterjc.launcher.datos.ServicioClima
@@ -58,7 +59,7 @@ import java.time.LocalDateTime
 
 private const val TAG = "MiLauncher"
 
-enum class Pantalla { INICIO, TODAS, AJUSTES }
+enum class Pantalla { INICIO, TODAS, AJUSTES, ENTRADAS }
 
 private val NOMBRES_MES = listOf("Automático", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
     "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
@@ -89,11 +90,15 @@ fun RaizLauncher(
             efectos = ajustes.efectos, activo = activo, onAbrirApp = onAbrirApp,
             onAjustes = { onCambiarPantalla(Pantalla.AJUSTES) },
             onTodas = { onCambiarPantalla(Pantalla.TODAS) },
-            onEntradas = { usarInicioAmazon(context, ajustes) },
+            onEntradas = { onCambiarPantalla(Pantalla.ENTRADAS) },
         )
         Pantalla.TODAS -> PantallaTodas(
             apps = apps, tema = tema, momento = momento, efectos = ajustes.efectos,
             onAbrirApp = onAbrirApp, onVolver = { onCambiarPantalla(Pantalla.INICIO) },
+        )
+        Pantalla.ENTRADAS -> PantallaEntradas(
+            ajustes = ajustes,
+            onVolver = { onCambiarPantalla(Pantalla.INICIO) },
         )
         Pantalla.AJUSTES -> PantallaAjustes(
             ajustes = ajustes,
@@ -208,6 +213,44 @@ private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, o
                 BotonTexto("Abrir ajustes de accesibilidad", { abrirAccesibilidad(context) })
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Entradas de la TV (HDMI…): cambia directo, sin pasar por el inicio de Amazon y sin pausar nada. */
+@Composable
+private fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit) {
+    val context = LocalContext.current
+    val entradas = remember { Entradas.listar(context) }
+    val primerFoco = remember { FocusRequester() }
+    var mensaje by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) { runCatching { primerFoco.requestFocus() } }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFF0B1D3A))) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 64.dp, vertical = 32.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Entradas", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                BotonTexto("← Volver", onVolver)
+            }
+            if (entradas.isEmpty()) {
+                Nota("Esta TV no reporta entradas HDMI. Puede usarlas desde el inicio de Amazon (abajo).")
+            } else {
+                Seccion("Elija una entrada")
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    entradas.forEachIndexed { i, e ->
+                        BotonTexto("⎆  ${e.nombre}", {
+                            if (!Entradas.abrir(context, e)) mensaje = "No se pudo abrir ${e.nombre}. Pruebe desde el inicio de Amazon."
+                        }, if (i == 0) Modifier.focusRequester(primerFoco) else Modifier)
+                    }
+                }
+            }
+            if (mensaje.isNotEmpty()) Nota(mensaje)
+            Seccion("Otras opciones")
+            BotonTexto("Ir al inicio de Amazon (TV en vivo, ajustes de Amazon)", { usarInicioAmazon(context, ajustes) },
+                if (entradas.isEmpty()) Modifier.focusRequester(primerFoco) else Modifier)
+            Nota("Mientras esté en el inicio de Amazon, este launcher no se encima. Vuelve solo al abrir el launcher, " +
+                "al apagar la TV o a los 30 minutos.")
         }
     }
 }
