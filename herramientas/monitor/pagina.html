@@ -5,14 +5,19 @@
 <title>Monitor · Launcher Anual México</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
+  @font-face { font-family: "lobster"; src: url(/fuentes/lobster.ttf); }
+  @font-face { font-family: "navidena"; src: url(/fuentes/navidena.ttf); }
+  @font-face { font-family: "pacifico"; src: url(/fuentes/pacifico.ttf); }
+  @font-face { font-family: "creepster"; src: url(/fuentes/creepster.ttf); }
+  @font-face { font-family: "sniglet"; src: url(/fuentes/sniglet.ttf); }
   :root { --fondo:#0f1420; --panel:#182033; --borde:#2a3550; --texto:#e8ecf4; --suave:#9aa6bf; --acento:#e91e63; --ok:#3ecf8e; --mal:#ff6b6b; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
-  header { display:flex; align-items:center; gap:24px; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--borde); }
+  header { display:flex; align-items:center; gap:24px; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--borde); position:sticky; top:0; z-index:5; }
   header h1 { font-size:18px; margin:0; }
   nav button { background:none; border:none; color:var(--suave); font-size:15px; padding:8px 14px; cursor:pointer; border-radius:8px; }
   nav button.activo { background:var(--acento); color:#fff; }
-  main { padding:24px; max-width:1400px; margin:auto; }
+  main { padding:24px; max-width:1500px; margin:auto; }
   .pestana { display:none; } .pestana.activa { display:block; }
   .rejilla { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px,1fr)); gap:18px; }
   .tarjeta { background:var(--panel); border:1px solid var(--borde); border-radius:12px; padding:16px 18px; }
@@ -23,18 +28,24 @@
   button.accion { background:var(--acento); color:#fff; border:none; padding:9px 16px; border-radius:8px; font-size:14px; cursor:pointer; }
   button.accion:disabled { opacity:.5; cursor:default; }
   button.sec { background:#2a3550; color:var(--texto); border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
-  .ok { color:var(--ok); } .mal { color:var(--mal); } .suave { color:var(--suave); font-size:13px; }
+  .ok { color:var(--ok); } .mal { color:var(--mal); } .suave { color:var(--suave); font-size:13px; } .aviso { color:#ffcf6b; }
   label { font-size:13px; color:var(--suave); display:block; margin-bottom:4px; }
   select, input { background:#0a0e17; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:7px 9px; font-size:14px; }
-  .controles { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin-bottom:16px; }
-  canvas { width:100%; border-radius:10px; border:1px solid var(--borde); background:#000; }
-  .galeria { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:12px; margin-top:12px; }
+  input[type=range] { padding:0; }
+  .controles { display:flex; flex-wrap:wrap; gap:14px; align-items:end; margin-bottom:14px; }
+  canvas { width:100%; border-radius:10px; border:1px solid var(--borde); background:#000; display:block; }
+  canvas:focus { outline:3px solid var(--acento); }
+  .galeria { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px,1fr)); gap:12px; margin-top:12px; }
   .foto { background:#0a0e17; border-radius:8px; overflow:hidden; font-size:12px; }
   .foto img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
-  .foto div { padding:6px 8px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .foto .fila { padding:6px 8px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
   .zona { border:2px dashed var(--borde); border-radius:10px; padding:24px; text-align:center; color:var(--suave); margin-top:12px; }
   .zona.encima { border-color:var(--acento); color:var(--texto); }
-  .aviso { color:#ffcf6b; }
+  .mes { display:grid; grid-template-columns: 170px repeat(3, 1fr) 1.2fr; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--borde); }
+  .mes img.f { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:6px; cursor:pointer; }
+  .mes .decos { display:flex; gap:4px; background:#263353; border-radius:6px; padding:4px; }
+  .mes .decos img { height:70px; }
+  .titulo-mes { font-size:20px; }
 </style>
 </head>
 <body>
@@ -43,7 +54,8 @@
   <nav>
     <button data-p="estado" class="activo">Estado</button>
     <button data-p="vista">Vista previa</button>
-    <button data-p="imagenes">Imágenes</button>
+    <button data-p="temas">Temas</button>
+    <button data-p="imagenes">Mis imágenes</button>
     <button data-p="editor">Editor</button>
   </nav>
   <span class="suave" id="actualizado" style="margin-left:auto"></span>
@@ -58,7 +70,10 @@
       <h2>APK compilados (carpeta dist)</h2>
       <table id="tApks"></table>
       <p class="suave">Docker: <span id="docker"></span></p>
-      <button class="accion" id="bCompilar">Compilar APK</button>
+      <p style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="accion" id="bCompilar">Compilar APK</button>
+        <button class="sec" id="bCompilarP" title="Incluye los paquetes privados. Ese APK es solo para su TV: no se publica.">Compilar APK personal (con temas privados)</button>
+      </p>
       <span id="estadoBuild" class="suave"></span>
     </div>
     <div class="tarjeta"><h2>Registro de la última compilación</h2><pre id="log">—</pre></div>
@@ -76,45 +91,62 @@
 <!-- ============================== VISTA PREVIA ============================== -->
 <section class="pestana" id="vista">
   <div class="controles">
+    <div><label>Paquete de tema</label><select id="vPaquete"></select></div>
+    <div><label>Mes</label><select id="vMes"></select></div>
     <div><label>Hora</label>
-      <select id="vHora"><option value="auto">Ahora (real)</option><option value="dia">Día (10:00)</option>
-        <option value="tarde">Tarde (18:00)</option><option value="noche">Noche (22:00)</option></select></div>
-    <div><label>Mes (tema)</label><select id="vMes"></select></div>
+      <select id="vHora"><option value="auto">Ahora (real)</option><option value="dia">Día</option>
+        <option value="tarde">Tarde</option><option value="noche">Noche</option></select></div>
     <div><label>Clima</label>
       <select id="vClima"><option value="real">Real (Open-Meteo)</option><option value="DESPEJADO">Despejado</option>
         <option value="NUBLADO">Nublado</option><option value="LLUVIA">Lluvia</option><option value="TORMENTA">Tormenta</option>
-        <option value="NIEVE">Nieve</option></select></div>
-    <div><label>Ubicación del clima</label>
-      <input id="vBuscar" placeholder="Ciudad o alcaldía" size="18"> <button class="sec" id="bBuscar">Buscar</button>
+        <option value="NIEVE">Nieve</option><option value="NIEBLA">Neblina</option></select></div>
+    <div><label>Nubes: <span id="vNubVal"></span></label><input type="range" id="vNub" min="0" max="100" value="30"></div>
+    <div><label>Viento: <span id="vVieVal"></span></label><input type="range" id="vVie" min="0" max="80" value="10"></div>
+    <div><label>Efectos</label>
+      <select id="vEfectos"><option value="RENDIMIENTO">Rendimiento</option><option value="EQUILIBRADO" selected>Equilibrado</option><option value="COMPLETO">Completo</option></select></div>
+    <div><label>Ubicación</label>
+      <input id="vBuscar" placeholder="Ciudad o alcaldía" size="14"> <button class="sec" id="bBuscar">Buscar</button>
       <select id="vLugares" style="display:none"></select></div>
-    <div><label>Fondo</label><select id="vFondo"></select></div>
   </div>
-  <canvas id="lienzo" width="1920" height="1080"></canvas>
-  <p class="suave">Vista aproximada de la pantalla de inicio en una TV de 1920×1080, con las medidas del código de la Fase 1.
-    Las apps son de ejemplo. El tema del mes todavía no cambia el diseño: eso llega en la Fase 2.
-    La ubicación se guarda solo en este navegador.</p>
+  <canvas id="lienzo" width="1920" height="1080" tabindex="0"></canvas>
+  <p class="suave">Haga clic en la imagen y use el teclado como si fuera el control:
+    <b>← →</b> mueven el carrusel, <b>Enter</b> abre la app (con la animación del mes), <b>↑ ↓</b> cambian entre el carrusel y los botones.
+    Con "Clima: Real" las nubes y el viento vienen de Open-Meteo; con otro clima, use los controles de nubes y viento.
+    Las apps son de ejemplo; en la TV salen las suyas.</p>
+  <p class="suave" id="vMensaje"></p>
 </section>
 
-<!-- ============================== IMÁGENES ============================== -->
+<!-- ============================== TEMAS (los 12 meses) ============================== -->
+<section class="pestana" id="temas">
+  <div class="tarjeta">
+    <h2>Los 12 meses del paquete <span id="tNombre"></span></h2>
+    <p class="suave">Cada mes tiene su fondo de <b>día, tarde y noche</b>, sus <b>adornos</b> para las apps, su letra y su animación. Encima la app dibuja el sol o la luna, las nubes y el clima.
+      Haga clic en un fondo para verlo en la Vista previa.</p>
+    <div class="controles"><div><label>Paquete</label><select id="tPaquete"></select></div></div>
+    <div id="tMeses"></div>
+  </div>
+</section>
+
+<!-- ============================== MIS IMÁGENES ============================== -->
 <section class="pestana" id="imagenes">
   <div class="tarjeta" style="margin-bottom:18px">
-    <h2>Qué imagen se necesita (fondo de pantalla)</h2>
+    <h2>Qué imagen se necesita</h2>
     <table>
-      <tr><th style="width:170px">Medida</th><td><b>1920 × 1080 píxeles</b>, horizontal (16:9). Si no mide eso, ajústela en la pestaña <b>Editor</b>.</td></tr>
-      <tr><th>Formato</th><td><b>JPG</b> (lo mejor para fotos y dibujos). También sirve WEBP. Use PNG solo si ya la tiene así: los fondos no necesitan transparencia y el PNG pesa más.</td></tr>
-      <tr><th>Peso del archivo</th><td>Ideal: <b>menos de 300 KB</b>. Máximo recomendado: 1 MB. El monitor acepta hasta 20 MB, pero el Editor la puede reducir.</td></tr>
-      <tr><th>Por qué importa</th><td>La TV tiene casi siempre menos de 100 MB libres. En pantalla, una imagen de 1920×1080 ocupa unos 8 MB de memoria, sin importar lo que pese el archivo. Una de 4K ocupa unos 33 MB y puede volver lenta la TV o cerrar el launcher.</td></tr>
-      <tr><th>Qué se tapa</th><td>Arriba, la franja de unos 230 px lleva la hora, la fecha y el clima. El centro queda cubierto por las apps. Lo que más se ve es la <b>parte de abajo y los costados</b>. Active <b>"Guías del launcher"</b> en el Editor para verlo.</td></tr>
-      <tr><th>Contenido</th><td>Sin texto ni logotipos. Que no sea muy clara: las letras son blancas. El launcher la oscurece un 25 %, y en el Editor puede oscurecerla más.</td></tr>
-      <tr><th>Derechos de autor</th><td>Imágenes de anime, películas o marcas (One Piece, etc.): solo en un paquete <b>Privado</b>. Nunca se suben a GitHub.</td></tr>
+      <tr><th style="width:170px">Fondo (lo principal)</th><td><b>1920 × 1080 píxeles</b>, horizontal (16:9), <b>JPG</b>, ideal <b>menos de 300 KB</b> (máximo 1 MB). Si no mide eso, ajústela en <b>Editor</b>.
+        Uno por mes o uno para todo el año; opcionalmente distinto para día, tarde y noche.</td></tr>
+      <tr><th>Cielo libre</th><td>Deje <b>cielo despejado en la mitad de arriba</b>: ahí la app dibuja el sol, la luna, las nubes, la lluvia y los rayos. Ponga el paisaje abajo.</td></tr>
+      <tr><th>Qué se tapa</th><td>Arriba: la hora, el saludo y el clima. En medio: el carrusel de apps. Lo que más se ve es el cielo y la parte de abajo.</td></tr>
+      <tr><th>Memoria de la TV</th><td>La TV casi siempre tiene menos de 100 MB libres. Una imagen 1920×1080 ocupa unos 4 MB en memoria (la app la guarda en formato ligero). Una 4K, unos 16 MB: no use 4K.</td></tr>
+      <tr><th>Adorno de las apps (avanzado)</th><td>PNG transparente de <b>360 × 420</b>, con un hueco donde va el ícono. Se configura en el <code>paquete.json</code> del paquete (ver <code>temas/mexico/paquete.json</code>).</td></tr>
+      <tr><th>Derechos de autor</th><td>Imágenes de anime, películas o marcas (One Piece, etc.): solo en un paquete <b>Privado</b>. Se incluyen solo con "Compilar APK personal", que nunca se publica.</td></tr>
     </table>
-    <p class="suave">El paquete <b>ejemplos</b> tiene fondos dibujados con código para ver cómo se vería. <code>para-ajustar-4x3-grande</code> mide mal a propósito: sirve para practicar con el Editor.</p>
   </div>
   <div class="tarjeta">
-    <h2>Paquetes de tema</h2>
+    <h2>Mis paquetes de tema</h2>
     <p class="suave">
-      <b>Público</b> (carpeta <code>temas/</code>): se sube a GitHub. Úselo solo con imágenes propias o libres.<br>
-      <b>Privado</b> (carpeta <code>themes-private/</code>): NO se sube nunca. Úselo para temas con derechos de autor, como One Piece.
+      <b>Público</b> (<code>temas/</code>): se sube a GitHub. Solo imágenes propias o libres.
+      <b>Privado</b> (<code>themes-private/</code>): NO se sube nunca. Para temas con derechos de autor, como One Piece.
+      Lo que no ponga en su paquete se toma del tema México.
     </p>
     <div class="controles">
       <div><label>Paquete</label><select id="iPaquete"></select></div>
@@ -123,8 +155,8 @@
       <div><button class="accion" id="bCrear">Crear paquete</button></div>
     </div>
     <div class="zona" id="zona">Arrastre aquí imágenes (PNG, JPG o WEBP) o <input type="file" id="iArchivos" multiple accept=".png,.jpg,.jpeg,.webp"></div>
-    <p class="suave">Recomendado: 1920×1080 o menos y menos de 1 MB por imagen. La TV tiene muy poca memoria libre.</p>
     <p id="iMensaje"></p>
+    <p class="suave" id="iFicha"></p>
     <div class="galeria" id="galeria"></div>
   </div>
 </section>
@@ -142,8 +174,8 @@
   <div style="display:grid; grid-template-columns: 1fr 300px; gap:18px; align-items:start">
     <div>
       <canvas id="eVisor" width="1920" height="1080" style="cursor:grab"></canvas>
-      <p class="suave">Arrastre la imagen con el mouse para moverla. La rueda del mouse acerca o aleja.
-        Las guías (rojo: hora y clima; azul: apps) solo se ven aquí; no se guardan en la imagen.</p>
+      <p class="suave">Arrastre la imagen con el mouse para moverla; la rueda acerca o aleja.
+        Guías: rojo = hora, saludo y clima; azul = carrusel de apps; amarillo = cielo donde van sol, nubes y lluvia. No se guardan en la imagen.</p>
     </div>
     <div class="tarjeta">
       <h2>Ajustes</h2>
@@ -166,22 +198,32 @@
 </main>
 
 <script>
+"use strict";
 const $ = s => document.querySelector(s);
 const ENC = { "X-Monitor": "1" };
-const MESES = ["Enero · Día de Reyes","Febrero · Amor y amistad","Marzo · Primavera","Abril · Día del Niño",
-  "Mayo · Día de las Madres","Junio · Día del Padre","Julio · Verano","Agosto · Regreso a clases",
-  "Septiembre · Fiestas patrias","Octubre · Halloween","Noviembre · Día de Muertos","Diciembre · Navidad"];
-let paquetesCache = [];
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const NOMBRES_MES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+let paquetes = [];          // lo que devuelve /api/paquetes
+const imagenes = new Map(); // caché de imágenes cargadas
 
-// ---------- pestañas
+function irA(p) { document.querySelector(`nav button[data-p="${p}"]`).click(); }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("activo", x === b));
   document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("activa", p.id === b.dataset.p));
+  history.replaceState(null, "", "#" + b.dataset.p);
 });
-const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function img(url) {
+  if (!url) return null;
+  let i = imagenes.get(url);
+  if (!i) { i = new Image(); i.src = url; imagenes.set(url, i); }
+  return i.complete && i.naturalWidth ? i : null;
+}
 
-// ---------- estado
+// =====================================================================================  ESTADO
+let estadoPendiente = false;
 async function cargarEstado() {
+  if (estadoPendiente) return; // no amontonar peticiones
+  estadoPendiente = true;
   try {
     const e = await (await fetch("/api/estado")).json();
     $("#tFases").innerHTML = "<tr><th>Fase</th><th>Contenido</th><th>Estado</th></tr>" +
@@ -191,7 +233,7 @@ async function cargarEstado() {
       : "<tr><td class='suave'>Todavía no hay APK.</td></tr>";
     $("#docker").innerHTML = e.dockerOk ? `<span class="ok">Encendido (${esc(e.docker)})</span>` : `<span class="mal">${esc(e.docker)}</span>`;
     const b = e.build;
-    $("#bCompilar").disabled = b.compilando || !e.dockerOk;
+    $("#bCompilar").disabled = $("#bCompilarP").disabled = b.compilando || !e.dockerOk;
     $("#estadoBuild").innerHTML = b.compilando ? " ⏳ Compilando…" :
       b.resultado === 0 ? ' <span class="ok">✔ Terminó bien</span>' :
       b.resultado != null ? ' <span class="mal">✘ Falló (vea el registro)</span>' : "";
@@ -202,49 +244,460 @@ async function cargarEstado() {
     $("#bitacora").textContent = e.bitacora;
     $("#actualizado").textContent = "Actualizado " + new Date().toLocaleTimeString("es-MX");
   } catch { $("#actualizado").textContent = "Sin conexión con el monitor"; }
+  finally { estadoPendiente = false; }
 }
-$("#bCompilar").onclick = async () => {
-  const r = await (await fetch("/api/compilar", { method:"POST", headers:ENC })).json();
+async function compilar(personal) {
+  if (personal && !confirm("El APK personal lleva sus temas privados (con derechos de autor). Es solo para su TV: no lo suba a GitHub. ¿Continuar?")) return;
+  const r = await (await fetch("/api/compilar" + (personal ? "?personal=1" : ""), { method:"POST", headers:ENC })).json();
   $("#estadoBuild").textContent = " " + r.mensaje; cargarEstado();
-};
+}
+$("#bCompilar").onclick = () => compilar(false);
+$("#bCompilarP").onclick = () => compilar(true);
 
-// ---------- imágenes
+// =====================================================================================  TEMAS (igual que Temas.kt)
+const clavePaq = p => `${p.tipo}/${p.nombre}`;
+const base = () => paquetes.find(p => p.tipo === "publico" && p.nombre === "mexico");
+function prefijar(obj, p) {
+  const c = JSON.parse(JSON.stringify(obj || {})), pre = `/pack/${p.tipo}/${p.nombre}/`;
+  if (c.fondos) for (const k in c.fondos) c.fondos[k] = pre + c.fondos[k];
+  if (c.decoracion?.imagenes) c.decoracion.imagenes = c.decoracion.imagenes.map(r => pre + r);
+  return c;
+}
+function temaDe(clave, mes) {
+  const b = base(); if (!b) return null;
+  const t = prefijar(b.ficha.meses?.[mes], b);
+  const p = paquetes.find(x => clavePaq(x) === clave);
+  if (p && p !== b) {
+    const propio = p.ficha.meses?.[mes] || p.ficha.todos;
+    if (propio) { const o = prefijar(propio, p);
+      for (const k in o) { if (k === "fondos" && t.fondos) Object.assign(t.fondos, o.fondos); else t[k] = o[k]; } }
+  }
+  return t;
+}
+
+// =====================================================================================  VISTA PREVIA
+const W = 1920, H = 1080, DP = 2; // la TV dibuja a 960×540 dp en 1920×1080 px
+const APPS = ["Video","Música","Películas","Series","Deportes","Noticias","Fotos","Navegador","Juegos","Anime","Radio","Ajustes TV"];
+const COLORES = ["#e53935","#8e24aa","#3949ab","#00897b","#43a047","#fb8c00","#d81b60","#5e35b1","#00acc1","#6d4c41","#c0ca33","#546e7a"];
+const iconos = APPS.map((n, i) => { // íconos y banners de ejemplo
+  const ic = document.createElement("canvas"); ic.width = ic.height = 128; const g = ic.getContext("2d");
+  g.fillStyle = COLORES[i]; g.beginPath(); g.roundRect(8, 8, 112, 112, 26); g.fill();
+  g.fillStyle = "#fff"; g.font = "bold 64px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n[0], 64, 68);
+  const bn = document.createElement("canvas"); bn.width = 240; bn.height = 135; const h = bn.getContext("2d");
+  h.fillStyle = COLORES[i]; h.fillRect(0, 0, 240, 135); h.fillStyle = "#fff"; h.font = "bold 34px Segoe UI";
+  h.textAlign = "center"; h.textBaseline = "middle"; h.fillText(n, 120, 70);
+  return { nombre: n, icono: ic, banner: bn };
+});
+$("#vMes").innerHTML = NOMBRES_MES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+$("#vMes").value = new Date().getMonth() + 1;
+const EMOJI = { DESPEJADO:"☀️", NUBLADO:"☁️", NIEBLA:"🌫️", LLUVIA:"🌧️", TORMENTA:"⛈️", NIEVE:"❄️" };
+const TEXTO = { DESPEJADO:"Despejado", NUBLADO:"Nublado", NIEBLA:"Neblina", LLUVIA:"Lluvia", TORMENTA:"Tormenta", NIEVE:"Nieve" };
+let lugar = JSON.parse(localStorage.getItem("lugar") || '{"nombre":"Ciudad de México","lat":19.43,"lon":-99.13}');
+let climaReal = null;
+function tipoDeCodigo(c) {
+  if (c <= 1) return "DESPEJADO"; if (c <= 3) return "NUBLADO"; if (c === 45 || c === 48) return "NIEBLA";
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "LLUVIA";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "NIEVE"; if (c >= 95) return "TORMENTA"; return "NUBLADO";
+}
+async function traerClima() {
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lugar.lat}&longitude=${lugar.lon}&current=temperature_2m,weather_code,is_day,cloud_cover,wind_speed_10m&timezone=auto`;
+    const c = (await (await fetch(u)).json()).current;
+    climaReal = { temp: Math.round(c.temperature_2m), tipo: tipoDeCodigo(c.weather_code), nub: c.cloud_cover, viento: c.wind_speed_10m };
+  } catch { climaReal = null; }
+}
+$("#bBuscar").onclick = async () => {
+  const q = $("#vBuscar").value.trim(); if (!q) return;
+  const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=es&format=json`)).json();
+  const s = $("#vLugares"), lista = r.results || [];
+  s.innerHTML = lista.length ? "<option value=''>Elija…</option>" + lista.map((l, i) => `<option value="${i}">${esc(l.name)} · ${esc([l.admin1, l.country].filter(Boolean).join(", "))}</option>`).join("")
+                             : "<option>No se encontró</option>";
+  s.style.display = ""; s.onchange = async () => {
+    const l = lista[s.value]; if (!l) return;
+    lugar = { nombre:l.name, lat:l.latitude, lon:l.longitude }; localStorage.setItem("lugar", JSON.stringify(lugar)); await traerClima();
+  };
+};
+function climaVista() {
+  const v = $("#vClima").value;
+  if (v === "real") return climaReal ? { ...climaReal } : null;
+  return { temp: climaReal?.temp ?? 21, tipo: v, nub: +$("#vNub").value, viento: +$("#vVie").value };
+}
+["vNub", "vVie"].forEach(id => $("#" + id).oninput = () => { $("#vNubVal").textContent = $("#vNub").value + " %"; $("#vVieVal").textContent = $("#vVie").value + " km/h"; });
+$("#vNub").oninput();
+$("#vClima").onchange = () => { // valores típicos al elegir un clima
+  const t = { DESPEJADO:[15,8], NUBLADO:[70,15], LLUVIA:[100,20], TORMENTA:[100,45], NIEVE:[100,10], NIEBLA:[90,5] }[$("#vClima").value];
+  if (t) { $("#vNub").value = t[0]; $("#vVie").value = t[1]; $("#vNub").oninput(); }
+};
+function ahoraVista() {
+  const d = new Date(), v = $("#vHora").value;
+  if (v === "dia") d.setHours(10, 0); else if (v === "tarde") d.setHours(18, 0); else if (v === "noche") d.setHours(22, 0);
+  return d;
+}
+function momentoDe(d) { const m = d.getHours() * 60 + d.getMinutes(); return m >= 360 && m < 1020 ? "dia" : m >= 1020 && m < 1170 ? "tarde" : "noche"; }
+function horaDoce(d) { const h = d.getHours() % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`; }
+
+// ---- números pseudoaleatorios fijos (como en la app: cada cosa en su lugar)
+function azar(semilla) { let s = semilla >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function elementos(n, semilla) { const r = azar(semilla); return Array.from({ length: n }, () => ({ x:r(), y:r(), v:0.7 + r() * 0.6, tam:r(), fase:r() * 6.28, extra:Math.floor(r() * 1000) })); }
+const ESTRELLAS = elementos(90, 21), FORMAS_NUBE = elementos(12, 41);
+const GOTAS = { RENDIMIENTO: elementos(80, 11), EQUILIBRADO: elementos(140, 11), COMPLETO: elementos(230, 11) };
+const PARTS = { RENDIMIENTO: elementos(12, 31), EQUILIBRADO: elementos(24, 31), COMPLETO: elementos(40, 31) };
+const NUBES = [0, 1, 2].map(k => { // nubes suaves pintadas una vez
+  const c = document.createElement("canvas"); c.width = 360; c.height = 150; const g = c.getContext("2d"), r = azar(k * 31 + 7);
+  g.filter = "blur(9px)";
+  for (let i = 0; i < 26; i++) {
+    const cx = r() * 240 + 60, dist = Math.abs(cx - 180) / 180, rad = (30 + r() * 34) * (1.1 - dist * 0.5);
+    const cy = 150 * 0.66 - r() * 54 * (1 - dist * 0.6), gris = Math.max(200, Math.min(255, Math.round(255 - (cy / 150) * 30)));
+    g.fillStyle = `rgb(${gris},${gris},${Math.min(255, gris + 6)})`; g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill();
+  }
+  g.globalCompositeOperation = "destination-out"; g.filter = "blur(6px)"; g.fillRect(-20, 120, 400, 60);
+  return c;
+});
+const nubesTenidas = new Map();
+function nubeTenida(i, color) { // como ColorFilter.tint(..., Modulate)
+  const k = i + color; if (nubesTenidas.has(k)) return nubesTenidas.get(k);
+  const c = document.createElement("canvas"); c.width = 360; c.height = 150; const g = c.getContext("2d");
+  g.drawImage(NUBES[i], 0, 0); g.globalCompositeOperation = "multiply"; g.fillStyle = color; g.fillRect(0, 0, 360, 150);
+  g.globalCompositeOperation = "destination-in"; g.drawImage(NUBES[i], 0, 0);
+  nubesTenidas.set(k, c); return c;
+}
+
+// ---- estado del "control remoto"
+const ui = { indice: 0, pos: 0, zona: "carrusel", boton: 1, cambio: -100, dir: 1, abriendo: -1, abrirIni: 0, msg: "", msgHasta: 0 };
+const lienzo = $("#lienzo");
+lienzo.addEventListener("keydown", e => {
+  const t = performance.now() / 1000;
+  if (ui.abriendo >= 0) return;
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"].includes(e.key)) e.preventDefault();
+  if (ui.zona === "carrusel") {
+    if (e.key === "ArrowLeft" && ui.indice > 0) { ui.indice--; ui.cambio = t; ui.dir = -1; }
+    if (e.key === "ArrowRight" && ui.indice < APPS.length - 1) { ui.indice++; ui.cambio = t; ui.dir = 1; }
+    if (e.key === "ArrowDown") ui.zona = "botones";
+    if (e.key === "Enter") { ui.abriendo = ui.indice; ui.abrirIni = t; }
+  } else {
+    if (e.key === "ArrowLeft") ui.boton = Math.max(0, ui.boton - 1);
+    if (e.key === "ArrowRight") ui.boton = Math.min(2, ui.boton + 1);
+    if (e.key === "ArrowUp") ui.zona = "carrusel";
+    if (e.key === "Enter") { ui.msg = ["Abriría «Todas las apps»", "Abriría «Ajustes»", "Abriría el inicio de Amazon (entradas HDMI)"][ui.boton]; ui.msgHasta = t + 2.5; }
+  }
+});
+
+function interp(tabla, d) { const a = Math.min(Math.abs(d), tabla.length - 1.001), i = Math.floor(a); return tabla[i] + (tabla[i + 1] - tabla[i]) * (a - i); }
+const POS = [0, 178, 318, 430, 520], ESC = [1, 0.8, 0.66, 0.55, 0.47];
+const AN = 150 * DP, AL = 175 * DP;
+function sombraTexto(g) { g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowOffsetX = 2; g.shadowOffsetY = 3; g.shadowBlur = 8; }
+function sinSombra(g) { g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0; }
+
+let ultimo = performance.now();
+function dibujar(ms) {
+  const t = ms / 1000, dt = Math.min(0.1, (ms - ultimo) / 1000); ultimo = ms;
+  const g = lienzo.getContext("2d");
+  const clave = $("#vPaquete").value, mes = +$("#vMes").value, tema = temaDe(clave, mes);
+  if (!tema) { requestAnimationFrame(dibujar); return; }
+  const d = ahoraVista(), mo = $("#vHora").value === "auto" ? momentoDe(d) : $("#vHora").value;
+  const efectos = $("#vEfectos").value, clima = climaVista();
+  const fuente = tema.fuente || "lobster", acento = tema.acento || "#fff";
+  // carrusel: deslizamiento suave hacia el índice (≈ 320 ms)
+  ui.pos += (ui.indice - ui.pos) * Math.min(1, dt * 10);
+
+  // 1) fondo del mes
+  g.fillStyle = "#0b1d3a"; g.fillRect(0, 0, W, H);
+  const f = img(tema.fondos?.[mo]); if (f) g.drawImage(f, 0, 0, W, H);
+  // 2) clima y partículas
+  capaClima(g, t, clima, mo, tema, efectos);
+  // 3) interfaz
+  const px = 48 * DP, py = 22 * DP;
+  sombraTexto(g); g.textBaseline = "top"; g.textAlign = "left";
+  g.fillStyle = acento; g.font = `${24 * DP}px ${fuente}`; g.fillText(tema.saludo || "¡Hola!", px, py);
+  g.fillStyle = "#fff"; g.font = `${60 * DP}px ${fuente}`; const hora = horaDoce(d); g.fillText(hora, px, py + 34 * DP);
+  const wh = g.measureText(hora).width; sinSombra(g);
+  g.fillStyle = acento; g.globalAlpha = 0.8; g.fillRect(px + wh + 16 * DP, py + 52 * DP, 2 * DP, 52 * DP); g.globalAlpha = 1; sombraTexto(g);
+  const dia = d.toLocaleDateString("es-MX", { weekday:"long" }), fecha = d.toLocaleDateString("es-MX", { day:"numeric", month:"long" });
+  g.font = `${22 * DP}px ${fuente}`; g.fillStyle = acento; g.fillText(dia[0].toUpperCase() + dia.slice(1), px + wh + 34 * DP, py + 50 * DP);
+  g.fillStyle = "#fff"; g.fillText(fecha, px + wh + 34 * DP, py + 78 * DP);
+  g.textAlign = "right"; const xr = W - px;
+  if (clima) {
+    g.font = `${32 * DP}px "Segoe UI Emoji", "Segoe UI"`; g.fillStyle = "#fff"; g.fillText(`${EMOJI[clima.tipo]} ${clima.temp}°C`, xr, py);
+    g.font = `${15 * DP}px "Segoe UI"`; g.fillText(`${TEXTO[clima.tipo]} · ${lugar.nombre}`, xr, py + 46 * DP);
+    g.font = `${12 * DP}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.8)"; g.fillText(`Viento ${Math.round(clima.viento)} km/h · Nubes ${clima.nub}%`, xr, py + 68 * DP);
+  }
+  // título de la app enfocada
+  g.textAlign = "center"; g.fillStyle = acento; g.font = `${34 * DP}px ${fuente}`; g.fillText(APPS[ui.indice], W / 2, 159 * DP);
+  g.font = `${13 * DP}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${tema.titulo} · OK para abrir`, W / 2, 203 * DP);
+  sinSombra(g);
+  carrusel(g, t, tema, efectos);
+  // botones
+  const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas"]; g.font = `500 ${17 * DP}px "Segoe UI"`;
+  const anchos = bots.map(b => g.measureText(b).width + 40 * DP), total = anchos.reduce((a, b) => a + b) + 40 * DP;
+  let bx = (W - total) / 2; const by = 478 * DP;
+  bots.forEach((b, i) => {
+    const foco = ui.zona === "botones" && ui.boton === i, s = foco ? 1.06 : 1, w = anchos[i] * s, h = 40 * DP * s, x = bx + (anchos[i] - w) / 2, y = by + (40 * DP - h) / 2;
+    g.fillStyle = foco ? acento : "rgba(0,0,0,0.35)"; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
+    g.strokeStyle = "rgba(255,255,255,0.4)"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = foco ? "#000" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, bx + anchos[i] / 2, by + 20 * DP);
+    bx += anchos[i] + 20 * DP;
+  });
+  if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.75)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
+    g.fillStyle = "#fff"; g.font = "40px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ui.msg, W / 2, H / 2); }
+  g.textBaseline = "top"; g.textAlign = "left";
+  requestAnimationFrame(dibujar);
+}
+
+function carrusel(g, t, tema, efectos) {
+  const top = 221 * DP, dec = tema.decoracion || {}, colgar = dec.movimiento === "colgar";
+  const yC = 14 * DP, comba = 28 * DP;
+  const cuerda = x => { const u = Math.max(-1, Math.min(1, (x - W / 2) / (W / 2))); return top + yC + comba * (1 - u * u); };
+  if (colgar && dec.cuerda) {
+    g.lineCap = "round";
+    if (dec.cuerda === "escarcha") {
+      g.strokeStyle = "#9FB3C8"; g.lineWidth = 5 * DP; g.beginPath(); for (let x = 0; x <= W; x += 12) g.lineTo(x, cuerda(x)); g.stroke();
+      const r = azar(3), cols = ["#DDE7F2", "#B8C7D9", "#7FC8A0", "#FFFFFF"]; g.lineWidth = 1.6 * DP;
+      for (let i = 0; i < 420; i++) { const x = r() * W, a = r() * 6.28, l = (5 + r() * 9) * DP; g.strokeStyle = cols[Math.floor(r() * 4)];
+        g.beginPath(); g.moveTo(x, cuerda(x)); g.lineTo(x + Math.cos(a) * l, cuerda(x) + Math.sin(a) * l); g.stroke(); }
+    } else { g.strokeStyle = "#EDE3D2"; g.lineWidth = 2.5 * DP; g.beginPath(); for (let x = 0; x <= W; x += 12) g.lineTo(x, cuerda(x)); g.stroke(); }
+  }
+  const decos = (dec.imagenes || []).map(img);
+  const v = dec.ventana || { forma:"circulo", x:0.5, y:0.5, r:0.25 };
+  const desde = Math.max(0, ui.indice - 5), hasta = Math.min(APPS.length - 1, ui.indice + 5);
+  const orden = []; for (let i = desde; i <= hasta; i++) orden.push(i); orden.sort((a, b) => Math.abs(b - ui.indice) - Math.abs(a - ui.indice));
+  const enfocado = ui.zona === "carrusel" && document.activeElement === lienzo;
+  for (const i of orden) {
+    const d = i - ui.pos, ad = Math.abs(d);
+    const x = W / 2 + Math.sign(d) * interp(POS, d) * DP;
+    let esc = interp(ESC, d) * (ad < 0.5 && enfocado ? 1.06 : 1), ty, rot = 0, a = Math.max(0.35, Math.min(1, 1 - ad * 0.16)), sx = 1;
+    if (colgar) {
+      ty = cuerda(x) - 6 * DP; const dt = t - ui.cambio;
+      rot = -ui.dir * 11 * Math.exp(-dt * 1.5) * Math.sin(dt * 6 + i * 0.6) + 1.8 * Math.sin(t * 1.1 + i * 0.9);
+    } else ty = top + 34 * DP + 7 * DP * Math.sin(t * 1.4 + i * 1.3);
+    if (efectos !== "RENDIMIENTO") sx = Math.cos(Math.max(-1.5, Math.min(1.5, d)) * 16 * Math.PI / 180);
+    if (i === ui.abriendo) { // animación al abrir, por tema
+      const p = Math.min(1, (t - ui.abrirIni) / 0.45);
+      switch (tema.abrir) {
+        case "girar": sx *= Math.cos(p * 2 * Math.PI); esc *= 1 + 0.35 * p; break;
+        case "rebote": ty -= Math.abs(Math.sin(p * Math.PI * 2)) * 46 * DP * (1 - p * 0.4); break;
+        case "latido": esc *= 1 + 0.24 * Math.abs(Math.sin(p * Math.PI * 3)); break;
+        case "subir": ty -= p * p * 520 * DP; a *= 1 - p * 0.5; break;
+        case "temblar": rot += Math.sin(p * 70) * 13 * (1 - p); break;
+        default: esc *= 1 + 0.7 * p; a *= 1 - p * 0.8;
+      }
+      if (t - ui.abrirIni > 0.85) { ui.abriendo = -1; ui.msg = `Abriría «${APPS[i]}»`; ui.msgHasta = t + 1.5; }
+    }
+    g.save();
+    g.globalAlpha = a;
+    // el pivote: arriba al centro si cuelga, al centro si flota
+    const pivY = colgar ? ty : ty + AL / 2;
+    g.translate(x, pivY); g.rotate(rot * Math.PI / 180); g.scale(esc * sx, esc); g.translate(-AN / 2, colgar ? 0 : -AL / 2);
+    if (i === ui.indice && enfocado) {
+      const gr = g.createRadialGradient(AN / 2, AL / 2, 0, AN / 2, AL / 2, AN * 0.75);
+      gr.addColorStop(0, hexAlfa(tema.acento || "#ffffff", 0.7)); gr.addColorStop(1, "transparent");
+      g.fillStyle = gr; g.beginPath(); g.arc(AN / 2, AL / 2, AN * 0.75, 0, 7); g.fill();
+    }
+    const deco = decos.length ? decos[hashPaquete(APPS[i]) % decos.length] : null;
+    if (deco) g.drawImage(deco, 0, 0, AN, AL);
+    else if (!(dec.imagenes || []).length) { g.fillStyle = tema.acento || "#888"; g.beginPath(); g.roundRect(0, 0, AN, AL, 40); g.fill(); }
+    const ic = iconos[i];
+    if (v.forma === "rect") {
+      g.save(); g.beginPath(); g.roundRect(AN * v.x, AL * v.y, AN * v.w, AL * v.h, 10); g.clip();
+      g.drawImage(ic.banner, AN * v.x, AL * v.y, AN * v.w, AL * v.h); g.restore();
+    } else {
+      const dd = AN * 2 * v.r, cx = AN * v.x, cy = AL * v.y, pad = dd * 0.14;
+      g.save(); g.beginPath(); g.arc(cx, cy, dd / 2, 0, 7); g.clip();
+      g.drawImage(ic.icono, cx - dd / 2 + pad, cy - dd / 2 + pad, dd - 2 * pad, dd - 2 * pad); g.restore();
+    }
+    g.restore();
+  }
+}
+function hashPaquete(s) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); }
+function hexAlfa(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+// ---- capa de clima (igual que Paisaje.kt)
+function capaClima(g, t, clima, mo, tema, efectos) {
+  const tipo = clima?.tipo ?? "DESPEJADO", nub = clima?.nub ?? 20, viento = clima?.viento ?? 8, k = 1;
+  const lluvioso = tipo === "LLUVIA" || tipo === "TORMENTA";
+  if (lluvioso || tipo === "NIEBLA") { const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "rgba(48,56,68,0.69)"); gr.addColorStop(0.7, "rgba(48,56,68,0.25)"); gr.addColorStop(1, "rgba(48,56,68,0.19)"); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  if (mo === "noche" && nub < 85 && !lluvioso) for (const e of ESTRELLAS) {
+    g.globalAlpha = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * (0.8 + e.v) + e.fase)); g.fillStyle = "#FFFDF0";
+    g.beginPath(); g.arc(e.x * W, e.y * H * 0.48, 1.2 + e.tam * 1.8, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  if (!lluvioso) astro(g, t, tema, mo, tipo, k);
+  let n = tipo === "DESPEJADO" ? Math.max(0, Math.min(3, Math.floor(nub / 25))) : (tipo === "NUBLADO" || tipo === "NIEBLA") ? 4 + Math.floor(nub / 25) : lluvioso ? 12 : 8;
+  if (efectos === "RENDIMIENTO") n = Math.min(n, 6);
+  const tinte = lluvioso ? (mo === "noche" ? "#2A303C" : "#79808C") : mo === "tarde" ? "#FFD2C2" : mo === "noche" ? "#4A5675" : "#FFFFFF";
+  for (let i = 0; i < n; i++) {
+    const f = FORMAS_NUBE[i], prof = 0.6 + f.tam * 0.6, ancho = W * (lluvioso ? 0.42 : 0.26) * prof, alto = ancho * 150 / 360;
+    const vel = (8 + viento * 1.8) * prof * k, rec = W + ancho, x = ((f.x * rec + t * vel) % rec) - ancho;
+    const y = H * (lluvioso ? f.y * 0.32 : 0.04 + f.y * 0.30);
+    g.globalAlpha = lluvioso ? 0.95 : 0.9; g.drawImage(nubeTenida(f.extra % 3, tinte), x, y, ancho, alto);
+  }
+  g.globalAlpha = 1;
+  if (tipo === "NIEBLA") for (let i = 0; i < 3; i++) {
+    const an = W * 0.9, x = ((t * (12 + i * 6) + i * 600) % (W + an)) - an / 2, y = H * (0.52 + i * 0.14);
+    const gr = g.createRadialGradient(x, y, 0, x, y, an / 2); gr.addColorStop(0, "rgba(255,255,255,0.33)"); gr.addColorStop(1, "transparent");
+    g.fillStyle = gr; g.save(); g.translate(x, y); g.scale(1, (H * 0.24) / an); g.translate(-x, -y); g.beginPath(); g.arc(x, y, an / 2, 0, 7); g.fill(); g.restore();
+  }
+  const gotas = GOTAS[efectos];
+  if (lluvioso) { // lluvia inclinada por el viento
+    const inc = Math.max(0.05, Math.min(0.9, viento / 40)), largo = 30 * k, cuantas = Math.floor(gotas.length * (tipo === "TORMENTA" ? 1 : 0.7));
+    g.strokeStyle = "rgba(210,220,236,0.67)"; g.lineWidth = 2 * k; g.beginPath();
+    for (let i = 0; i < cuantas; i++) { const p = gotas[i], y = ((p.y + t * p.v * 1.3) % 1) * H * 1.1 - H * 0.05, x = (p.x * W + y * inc) % W;
+      g.moveTo(x, y); g.lineTo(x - largo * inc, y - largo); }
+    g.stroke();
+  }
+  if (tipo === "TORMENTA") rayo(g, t);
+  if (tipo === "NIEVE") nieve(g, gotas, t, viento, k, 1);
+  if (tema.particulas) particulas(g, tema.particulas.tipo, tema.particulas.color, PARTS[efectos], t, k, mo, lluvioso);
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, "rgba(0,0,0,0.6)"); gr.addColorStop(0.28, "transparent"); gr.addColorStop(0.72, "transparent"); gr.addColorStop(1, "rgba(0,0,0,0.67)");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+}
+function astro(g, t, tema, mo, tipo, k) {
+  const tenue = (tipo === "NUBLADO" || tipo === "NIEBLA") ? 0.55 : 1, pulso = 0.5 + 0.5 * Math.sin(t * 1.3);
+  const sx = (tema.sol?.x ?? 0.6) * W, sy = (tema.sol?.y ?? 0.17) * H;
+  g.globalAlpha = tenue;
+  if (mo === "noche") {
+    const r = 46 * k, gr = g.createRadialGradient(sx, sy, 0, sx, sy, r * 4); gr.addColorStop(0, "rgba(200,216,255,0.4)"); gr.addColorStop(1, "transparent");
+    g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, r * 4, 0, 7); g.fill();
+    g.fillStyle = "#F4F1DE"; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill();
+    g.fillStyle = "rgba(0,0,0,0.13)"; [[-0.3, -0.2, 0.22], [0.35, 0.25, 0.15], [-0.05, 0.45, 0.1]].forEach(([a, b, c]) => { g.beginPath(); g.arc(sx + r * a, sy + r * b, r * c, 0, 7); g.fill(); });
+  } else {
+    const tarde = mo === "tarde", cy = sy + (tarde ? 0.15 * H : 0), r = (tarde ? 78 : 56) * k, R = r * (3.6 + pulso * 0.6);
+    const gr = g.createRadialGradient(sx, cy, 0, sx, cy, R); gr.addColorStop(0, tarde ? "rgba(255,138,61,0.55)" : "rgba(255,246,200,0.55)"); gr.addColorStop(1, "transparent");
+    g.fillStyle = gr; g.beginPath(); g.arc(sx, cy, R, 0, 7); g.fill();
+    if (!tarde) { g.save(); g.translate(sx, cy); g.rotate(t * 6 * Math.PI / 180); g.strokeStyle = "rgba(255,243,176,0.4)"; g.lineWidth = 5 * k; g.lineCap = "round";
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = r * (1.9 + 0.25 * Math.sin(t * 2 + i));
+        g.beginPath(); g.moveTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.25); g.lineTo(Math.cos(a) * l, Math.sin(a) * l); g.stroke(); }
+      g.restore(); }
+    g.fillStyle = tarde ? "#FFB04A" : "#FFF0A0"; g.beginPath(); g.arc(sx, cy, r, 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function nieve(g, copos, t, viento, k, intensidad) {
+  const n = Math.floor(copos.length * intensidad * 0.6); g.fillStyle = "rgba(255,255,255,0.85)";
+  for (let i = 0; i < n; i++) { const c = copos[i], y = ((c.y + t * c.v * 0.07) % 1) * H;
+    const x = (((c.x * W + Math.sin(t * 0.9 + c.fase) * 22 * k + t * viento * 0.6 * k) % W) + W) % W;
+    g.beginPath(); g.arc(x, y, (2 + c.tam * 3.5) * k, 0, 7); g.fill(); }
+}
+function rayo(g, t) {
+  const per = 6.5, ciclo = Math.floor(t / per), r = azar(ciclo + 99), ini = r() * 3, lt = t - ciclo * per - ini;
+  if (lt < 0 || lt > 0.45) return;
+  const dest = (lt < 0.07 || (lt > 0.13 && lt < 0.19)) ? 0.5 : 0.12;
+  g.fillStyle = `rgba(255,255,255,${dest * (1 - lt / 0.45)})`; g.fillRect(0, 0, W, H);
+  if (lt < 0.22) { let x = W * (0.2 + r() * 0.6), y = 0; const pts = [[x, y]];
+    for (let i = 0; i < 9; i++) { x += (r() - 0.5) * W * 0.06; y += H * 0.06; pts.push([x, y]); }
+    for (const [col, w] of [["rgba(175,200,255,0.33)", 14], ["#fff", 4]]) { g.strokeStyle = col; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); pts.forEach(p => g.lineTo(p[0], p[1])); g.stroke(); } }
+}
+function corazon(g, x, y, s, color) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = color; g.beginPath();
+  g.moveTo(0, 0.35); g.bezierCurveTo(-0.55, -0.05, -0.35, -0.6, 0, -0.25); g.bezierCurveTo(0.35, -0.6, 0.55, -0.05, 0, 0.35); g.fill(); g.restore();
+}
+function particulas(g, tipo, color, ps, t, k, mo, lluvioso) {
+  if (tipo === "nieve") return nieve(g, ps, t, 6, k, 1.6);
+  for (const p of ps) {
+    if (tipo === "destellos") {
+      const b = Math.max(0, Math.sin(t * (1.2 + p.v) + p.fase)); if (b < 0.05) continue;
+      const cx = p.x * W, cy = p.y * H * 0.55, r = (6 + p.tam * 10) * k * b;
+      g.globalAlpha = b; g.strokeStyle = g.fillStyle = color; g.lineWidth = 2 * k;
+      g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
+      g.beginPath(); g.arc(cx, cy, 2.5 * k, 0, 7); g.fill();
+    } else if (tipo === "corazones" || tipo === "burbujas") {
+      const y = H * (1.05 - ((p.y + t * p.v * 0.045) % 1) * 1.1), x = p.x * W + Math.sin(t * 0.7 + p.fase) * 30 * k, tam = (16 + p.tam * 22) * k;
+      if (tipo === "corazones") { g.globalAlpha = 0.75; corazon(g, x, y, tam, color); }
+      else { g.globalAlpha = 0.55; g.strokeStyle = color; g.lineWidth = 2 * k; g.beginPath(); g.arc(x, y, tam * 0.6, 0, 7); g.stroke();
+        g.globalAlpha = 0.7; g.fillStyle = "#fff"; g.beginPath(); g.arc(x - tam * 0.2, y - tam * 0.2, tam * 0.12, 0, 7); g.fill(); }
+    } else if (tipo === "petalos" || tipo === "hojas") {
+      const y = ((p.y + t * p.v * 0.05) % 1) * H * 1.1 - H * 0.05, x = (((p.x * W + Math.sin(t * 0.8 + p.fase) * 50 * k + t * 14 * k) % W) + W) % W, tam = (10 + p.tam * 12) * k;
+      g.globalAlpha = 0.85; g.fillStyle = (tipo === "hojas" && p.extra % 3 === 0) ? "#8D4A1E" : color;
+      g.save(); g.translate(x, y); g.rotate((t * 70 * (p.extra % 2 ? -1 : 1) + p.fase * 57) * Math.PI / 180);
+      g.beginPath(); g.ellipse(0, 0, tam, tam * 0.45, 0, 0, 7); g.fill(); g.restore();
+    }
+  }
+  if (tipo === "fuegos" && mo !== "dia" && !lluvioso) {
+    const cols = ["#00A651", "#FFFFFF", "#E53935", "#FFD54F"];
+    for (let j = 0; j < 3; j++) {
+      const per = 3.4, tt = t + j * 1.13, ciclo = Math.floor(tt / per) * 3 + j, prog = (tt % per) / 1.6; if (prog > 1) continue;
+      const r = azar(ciclo + 5), cx = W * (0.25 + r() * 0.5), cy = H * (0.12 + r() * 0.22), col = cols[Math.floor(r() * 4)], rad = 150 * k * (1 - (1 - prog) ** 2);
+      g.globalAlpha = 1 - prog; g.fillStyle = col;
+      for (let i = 0; i < 26; i++) { const a = i * 2 * Math.PI / 26; g.beginPath(); g.arc(cx + Math.cos(a) * rad, cy + (Math.sin(a) + prog * 0.3) * rad, 3.5 * k, 0, 7); g.fill(); }
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+// =====================================================================================  TEMAS (galería de los 12 meses)
+function llenarPaquetes() {
+  const opciones = paquetes.filter(p => p.ficha && (p.ficha.meses || p.ficha.todos || p.nombre === "mexico"))
+    .map(p => `<option value="${esc(clavePaq(p))}">${esc(p.ficha.nombre || p.nombre)} (${p.tipo})</option>`).join("");
+  for (const id of ["#vPaquete", "#tPaquete"]) { const s = $(id), prev = s.value; s.innerHTML = opciones; if ([...s.options].some(o => o.value === prev)) s.value = prev; else s.value = "publico/mexico"; }
+}
+function mostrarMeses() {
+  const clave = $("#tPaquete").value; $("#tNombre").textContent = clave;
+  $("#tMeses").innerHTML = NOMBRES_MES.map((n, i) => {
+    const t = temaDe(clave, i + 1); if (!t) return "";
+    const f = m => `<div><img class="f" src="${esc(t.fondos?.[m])}" onclick="verMes(${i + 1},'${m}')" title="Ver en la Vista previa"><div class="suave">${{dia:"Día",tarde:"Tarde",noche:"Noche"}[m]}</div></div>`;
+    return `<div class="mes"><div><div class="titulo-mes" style="font-family:${esc(t.fuente)}; color:${esc(t.acento)}">${esc(t.titulo)}</div>
+      <div class="suave">${n} · letra «${esc(t.fuente)}»<br>al abrir: ${esc(t.abrir)}<br>partículas: ${esc(t.particulas?.tipo || "ninguna")}<br>${t.decoracion?.movimiento === "colgar" ? "cuelgan de " + esc(t.decoracion.cuerda) : "flotan"}</div></div>
+      ${f("dia")}${f("tarde")}${f("noche")}
+      <div class="decos">${(t.decoracion?.imagenes || []).map(u => `<img src="${esc(u)}">`).join("")}</div></div>`;
+  }).join("");
+}
+function verMes(mes, momento) { $("#vPaquete").value = $("#tPaquete").value; $("#vMes").value = mes; $("#vHora").value = momento; irA("vista"); lienzo.focus(); }
+$("#tPaquete").onchange = mostrarMeses;
+
+// =====================================================================================  MIS IMÁGENES
 async function cargarPaquetes() {
-  paquetesCache = await (await fetch("/api/paquetes")).json();
+  paquetes = await (await fetch("/api/paquetes")).json();
+  llenarPaquetes(); mostrarMeses();
+  const propios = paquetes.filter(p => p.nombre !== "mexico");
   const sel = $("#iPaquete"), previo = sel.value;
-  sel.innerHTML = paquetesCache.length ? paquetesCache.map(p => `<option value="${p.tipo}/${esc(p.nombre)}">${esc(p.nombre)} (${p.tipo})</option>`).join("")
-                                       : "<option value=''>— cree un paquete —</option>";
+  sel.innerHTML = propios.length ? propios.map(p => `<option value="${esc(clavePaq(p))}">${esc(p.nombre)} (${p.tipo})</option>`).join("") : "<option value=''>— cree un paquete —</option>";
   if ([...sel.options].some(o => o.value === previo)) sel.value = previo;
-  const opciones = paquetesCache.flatMap(p =>
-    p.imagenes.map(i => `<option value="${esc(i.url)}">${esc(p.nombre)} / ${esc(i.nombre)}</option>`)).join("");
-  const fondo = $("#vFondo"), fPrev = fondo.value || "mes";
-  fondo.innerHTML = "<option value='mes'>Ejemplo según el mes</option><option value=''>Dibujado (Fase 1)</option>" + opciones;
-  fondo.value = [...fondo.options].some(o => o.value === fPrev) ? fPrev : "mes";
-  cambiarFondo();
   const ed = $("#eImagen"), ePrev = ed.value;
-  ed.innerHTML = opciones || "<option value=''>— no hay imágenes —</option>";
+  ed.innerHTML = paquetes.flatMap(p => p.imagenes.filter(i => i.carpeta !== "deco").map(i => `<option value="${esc(i.url)}">${esc(p.nombre)} / ${esc(i.ruta)}</option>`)).join("") || "<option value=''>— no hay imágenes —</option>";
   if ([...ed.options].some(o => o.value === ePrev)) ed.value = ePrev; else cargarEnEditor();
   mostrarGaleria();
 }
-function paqueteActual() {
-  const [tipo, nombre] = ($("#iPaquete").value || "/").split("/");
-  return paquetesCache.find(p => p.tipo === tipo && p.nombre === nombre);
-}
+function paqueteActual() { return paquetes.find(p => clavePaq(p) === $("#iPaquete").value); }
 function mostrarGaleria() {
   const p = paqueteActual();
-  $("#galeria").innerHTML = !p ? "" : p.imagenes.length ? p.imagenes.map(i => `
+  if (!p) { $("#galeria").innerHTML = ""; $("#iFicha").textContent = ""; return; }
+  const asign = [];
+  if (p.ficha.todos?.fondos) asign.push("Todo el año: " + Object.entries(p.ficha.todos.fondos).map(([m, r]) => `${m} → ${r}`).join(", "));
+  for (const [mes, o] of Object.entries(p.ficha.meses || {})) if (o.fondos) asign.push(`${NOMBRES_MES[mes - 1]}: ` + Object.entries(o.fondos).map(([m, r]) => `${m} → ${r}`).join(", "));
+  $("#iFicha").innerHTML = asign.length ? "<b>Fondos asignados:</b><br>" + asign.map(esc).join("<br>") : "Este paquete todavía no tiene fondos asignados: use «Usar como fondo» debajo de una imagen.";
+  const meses = `<option value="todos">Todo el año</option>` + NOMBRES_MES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
+  const momentos = `<option value="todos">Día, tarde y noche</option><option value="dia">Solo día</option><option value="tarde">Solo tarde</option><option value="noche">Solo noche</option>`;
+  $("#galeria").innerHTML = p.imagenes.length ? p.imagenes.map((i, n) => `
     <div class="foto"><img src="${esc(i.url)}" loading="lazy" onload="medir(this)">
-      <div><span title="${esc(i.nombre)}">${esc(i.nombre)} · ${i.kb} KB <span class="dim"></span></span>
-        </div><div style="justify-content:flex-end">
-        <button class="sec" onclick="verEnVista('${esc(i.url)}')">Vista previa</button>
+      <div class="fila"><span>${esc(i.ruta)} · ${i.kb} KB <span class="dim"></span></span></div>
+      <div class="fila"><button class="sec" onclick="verEnVista('${esc(i.url)}')">Vista previa</button>
         <button class="sec" onclick="abrirEditor('${esc(i.url)}')">Editar</button>
-        <button class="sec" onclick="borrar('${esc(i.url)}')">Borrar</button></div></div>`).join("")
+        <button class="sec" onclick="borrar('${esc(i.url)}')">Borrar</button></div>
+      <div class="fila"><select id="am${n}">${meses}</select><select id="mo${n}">${momentos}</select>
+        <button class="accion" onclick="asignar('${esc(i.ruta)}', ${n})">Usar como fondo</button></div></div>`).join("")
     : "<p class='suave'>Este paquete todavía no tiene imágenes.</p>";
 }
-function medir(img) {
-  const d = img.parentElement.querySelector(".dim"), w = img.naturalWidth, h = img.naturalHeight;
-  d.textContent = `· ${w}×${h}`; if (w > 1920 || h > 1080) d.className = "dim aviso";
+function medir(im) {
+  const d = im.parentElement.querySelector(".dim"), w = im.naturalWidth, h = im.naturalHeight;
+  d.textContent = `· ${w}×${h}`; if (w !== 1920 || h !== 1080) { d.className = "dim aviso"; d.textContent += " ⚠ ajústela en Editor"; }
 }
+async function asignar(ruta, n) {
+  const p = paqueteActual();
+  const r = await (await fetch("/api/asignar", { method:"POST", headers:{...ENC, "Content-Type":"application/json"},
+    body: JSON.stringify({ tipo:p.tipo, paquete:p.nombre, ruta, mes:$("#am" + n).value, momento:$("#mo" + n).value }) })).json();
+  $("#iMensaje").innerHTML = r.ok ? `<span class="ok">Listo: ${esc(ruta)} es fondo. Véalo en Vista previa eligiendo el paquete «${esc(p.nombre)}».</span>` : `<span class="mal">${esc(r.error)}</span>`;
+  cargarPaquetes();
+}
+function verEnVista(url) { // muestra la imagen como fondo, aunque no esté asignada
+  const p = paquetes.find(x => url.startsWith(`/pack/${x.tipo}/${x.nombre}/`));
+  if (p?.ficha.meses || p?.ficha.todos) $("#vPaquete").value = clavePaq(p);
+  previaTemporal = url; irA("vista"); lienzo.focus();
+}
+let previaTemporal = null;
+const _temaDe = temaDe;
+temaDe = function (clave, mes) { const t = _temaDe(clave, mes); if (t && previaTemporal && document.querySelector("#vista.activa")) t.fondos = { dia:previaTemporal, tarde:previaTemporal, noche:previaTemporal }; return t; };
+["vPaquete", "vMes", "vHora"].forEach(id => $("#" + id).addEventListener("change", () => previaTemporal = null));
+function abrirEditor(url) { $("#eImagen").value = url; cargarEnEditor(); irA("editor"); }
 async function borrar(url) {
   if (!confirm("¿Borrar esta imagen de la carpeta del proyecto?")) return;
   await fetch(url, { method:"DELETE", headers:ENC }); cargarPaquetes();
@@ -262,7 +715,7 @@ async function subir(archivos) {
   for (const f of archivos) {
     const r = await (await fetch("/api/subir", { method:"POST", body:f,
       headers:{...ENC, "X-Tipo":p.tipo, "X-Paquete":p.nombre, "X-Nombre":encodeURIComponent(f.name)} })).json();
-    $("#iMensaje").innerHTML = r.ok ? `<span class="ok">Subida: ${esc(r.nombre)}</span>` : `<span class="mal">${esc(f.name)}: ${esc(r.error)}</span>`;
+    $("#iMensaje").innerHTML = r.ok ? `<span class="ok">Subida: ${esc(r.ruta)}</span>` : `<span class="mal">${esc(f.name)}: ${esc(r.error)}</span>`;
   }
   cargarPaquetes();
 }
@@ -272,62 +725,10 @@ zona.ondragover = e => { e.preventDefault(); zona.classList.add("encima"); };
 zona.ondragleave = () => zona.classList.remove("encima");
 zona.ondrop = e => { e.preventDefault(); zona.classList.remove("encima"); subir(e.dataTransfer.files); };
 
-// ---------- vista previa (mismas medidas que ui/Inicio.kt; 1 dp = 2 px en 1080p)
-$("#vMes").innerHTML = MESES.map((m, i) => `<option value="${i}">${m}</option>`).join("");
-$("#vMes").value = new Date().getMonth();
-const EMOJI = { DESPEJADO:"☀️", NUBLADO:"☁️", NIEBLA:"🌫️", LLUVIA:"🌧️", TORMENTA:"⛈️", NIEVE:"❄️" };
-const TEXTO = { DESPEJADO:"Despejado", NUBLADO:"Nublado", NIEBLA:"Neblina", LLUVIA:"Lluvia", TORMENTA:"Tormenta", NIEVE:"Nieve" };
-let lugar = JSON.parse(localStorage.getItem("lugar") || '{"nombre":"Ciudad de México","lat":19.43,"lon":-99.13}');
-let climaReal = null, imgFondo = null;
-
-function tipoDeCodigo(c) { // igual que ServicioClima.tipoDeCodigo
-  if (c <= 1) return "DESPEJADO"; if (c <= 3) return "NUBLADO"; if (c === 45 || c === 48) return "NIEBLA";
-  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "LLUVIA";
-  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "NIEVE"; if (c >= 95) return "TORMENTA"; return "NUBLADO";
-}
-async function traerClima() {
-  try {
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lugar.lat}&longitude=${lugar.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`;
-    const c = (await (await fetch(u)).json()).current;
-    climaReal = { temp: Math.round(c.temperature_2m), tipo: tipoDeCodigo(c.weather_code), dia: c.is_day === 1 };
-  } catch { climaReal = null; }
-}
-$("#bBuscar").onclick = async () => {
-  const q = $("#vBuscar").value.trim(); if (!q) return;
-  const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=es&format=json`)).json();
-  const s = $("#vLugares"); const lista = r.results || [];
-  s.innerHTML = lista.length ? "<option value=''>Elija…</option>" + lista.map((l, i) => `<option value="${i}">${esc(l.name)} · ${esc([l.admin1, l.country].filter(Boolean).join(", "))}</option>`).join("")
-                             : "<option>No se encontró</option>";
-  s.style.display = ""; s.onchange = async () => {
-    const l = lista[s.value]; if (!l) return;
-    lugar = { nombre:l.name, lat:l.latitude, lon:l.longitude }; localStorage.setItem("lugar", JSON.stringify(lugar));
-    await traerClima();
-  };
-};
-// Ejemplo de fondo para cada mes (paquete temas/ejemplos).
-const EJEMPLO_MES = ["navidad-noche","primavera-dia","primavera-dia","primavera-dia","primavera-dia","verano-playa",
-  "verano-playa","verano-playa","fiestas-patrias","halloween","dia-de-muertos","navidad-noche"];
-let fondoCargado = null;
-function cambiarFondo() {
-  let u = $("#vFondo").value;
-  if (u === "mes") u = `/img/publico/ejemplos/${EJEMPLO_MES[+$("#vMes").value]}.jpg`;
-  if (u === fondoCargado) return;
-  fondoCargado = u; imgFondo = null;
-  if (u) { const im = new Image(); im.onload = () => { if (fondoCargado === u) imgFondo = im; }; im.src = u; }
-}
-$("#vFondo").onchange = cambiarFondo;
-$("#vMes").addEventListener("change", cambiarFondo);
-function irA(p) { document.querySelector(`nav button[data-p="${p}"]`).click(); }
-function verEnVista(url) { $("#vFondo").value = url; cambiarFondo(); irA("vista"); }
-function abrirEditor(url) { $("#eImagen").value = url; cargarEnEditor(); irA("editor"); }
-
-// ---------- editor de imágenes (todo en el navegador; el resultado se guarda como JPG 1920×1080)
+// =====================================================================================  EDITOR
 const SAL = document.createElement("canvas"); SAL.width = 1920; SAL.height = 1080;
-const AJUSTES = [ // id, texto, mín, máx, inicial, unidad
-  ["zoom", "Acercar", 100, 300, 100, "%"], ["brillo", "Brillo", 40, 160, 100, "%"],
-  ["contraste", "Contraste", 40, 160, 100, "%"], ["saturacion", "Color (saturación)", 0, 200, 100, "%"],
-  ["oscurecer", "Oscurecer (para leer mejor)", 0, 70, 0, "%"], ["desenfoque", "Desenfocar", 0, 12, 0, " px"],
-];
+const AJUSTES = [["zoom","Acercar",100,300,100,"%"],["brillo","Brillo",40,160,100,"%"],["contraste","Contraste",40,160,100,"%"],
+  ["saturacion","Color (saturación)",0,200,100,"%"],["oscurecer","Oscurecer (para leer mejor)",0,70,0,"%"],["desenfoque","Desenfocar",0,12,0," px"]];
 const ed = { img:null, url:"", ox:0, oy:0, v:{} };
 $("#eDeslizadores").innerHTML = AJUSTES.map(([id, t, a, b, ini, u]) =>
   `<label>${t}: <span id="eV_${id}">${ini}${u}</span></label><input type="range" id="eR_${id}" min="${a}" max="${b}" value="${ini}" style="width:100%">`).join("");
@@ -338,8 +739,7 @@ function cargarEnEditor() {
   if (!url) { pintarEditor(); return; }
   const im = new Image();
   im.onload = () => {
-    if (ed.url !== url) return;
-    ed.img = im;
+    if (ed.url !== url) return; ed.img = im;
     const nombre = decodeURIComponent(url.split("/").pop()).replace(/\.[^.]+$/, "");
     $("#eNombre").value = nombre.endsWith("-ajustada") ? nombre : nombre + "-ajustada";
     const ok = im.naturalWidth === 1920 && im.naturalHeight === 1080;
@@ -348,41 +748,35 @@ function cargarEnEditor() {
   };
   im.src = url;
 }
-function escalaBase() {
-  const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
-  return $("#eModo").value === "cubrir" ? Math.max(1920 / iw, 1080 / ih) : Math.min(1920 / iw, 1080 / ih);
-}
-function limitar() { // en "llenar" no deja que aparezcan bordes negros
+function escalaBase() { const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight; return $("#eModo").value === "cubrir" ? Math.max(1920 / iw, 1080 / ih) : Math.min(1920 / iw, 1080 / ih); }
+function limitar() {
   if (!ed.img || $("#eModo").value !== "cubrir") return;
-  const s = escalaBase() * ed.v.zoom / 100;
-  const mx = Math.max(0, (ed.img.naturalWidth * s - 1920) / 2), my = Math.max(0, (ed.img.naturalHeight * s - 1080) / 2);
+  const s = escalaBase() * ed.v.zoom / 100, mx = Math.max(0, (ed.img.naturalWidth * s - 1920) / 2), my = Math.max(0, (ed.img.naturalHeight * s - 1080) / 2);
   ed.ox = Math.max(-mx, Math.min(mx, ed.ox)); ed.oy = Math.max(-my, Math.min(my, ed.oy));
 }
 function pintarSalida() {
   const g = SAL.getContext("2d");
   g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none"; g.fillStyle = "#000"; g.fillRect(0, 0, 1920, 1080);
-  if (!ed.img) return;
-  limitar();
+  if (!ed.img) return; limitar();
   const s = escalaBase() * ed.v.zoom / 100, iw = ed.img.naturalWidth * s, ih = ed.img.naturalHeight * s;
   g.filter = `brightness(${ed.v.brillo}%) contrast(${ed.v.contraste}%) saturate(${ed.v.saturacion}%) blur(${ed.v.desenfoque}px)`;
   g.translate(960 + ed.ox, 540 + ed.oy); if ($("#eEspejo").checked) g.scale(-1, 1);
-  g.drawImage(ed.img, -iw / 2, -ih / 2, iw, ih);
-  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none";
+  g.drawImage(ed.img, -iw / 2, -ih / 2, iw, ih); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none";
   if (ed.v.oscurecer) { g.fillStyle = `rgba(0,0,0,${ed.v.oscurecer / 100})`; g.fillRect(0, 0, 1920, 1080); }
 }
 let temporizadorPeso = null;
 function pintarEditor() {
   pintarSalida();
-  const g = $("#eVisor").getContext("2d");
-  g.drawImage(SAL, 0, 0);
-  if (!ed.img) { g.fillStyle = "#9aa6bf"; g.font = "40px Segoe UI"; g.fillText("Elija una imagen arriba o suba una en la pestaña Imágenes.", 200, 540); return; }
-  if ($("#eGuias").checked) { // mismas zonas que la vista previa
-    g.fillStyle = "rgba(255,60,60,0.25)"; g.fillRect(0, 0, 1920, 230);
-    g.fillStyle = "rgba(60,140,255,0.18)"; g.fillRect(96, 270, 1728, 810);
+  const g = $("#eVisor").getContext("2d"); g.drawImage(SAL, 0, 0);
+  if (!ed.img) { g.fillStyle = "#9aa6bf"; g.font = "40px Segoe UI"; g.fillText("Elija una imagen arriba o suba una en «Mis imágenes».", 200, 540); return; }
+  if ($("#eGuias").checked) {
+    g.fillStyle = "rgba(255,210,60,0.12)"; g.fillRect(0, 0, 1920, 500);
+    g.fillStyle = "rgba(255,60,60,0.25)"; g.fillRect(0, 0, 1920, 270);
+    g.fillStyle = "rgba(60,140,255,0.20)"; g.fillRect(0, 318, 1920, 620);
     g.strokeStyle = "rgba(255,255,255,0.6)"; g.setLineDash([16, 12]); g.lineWidth = 3;
-    g.strokeRect(0, 0, 1920, 230); g.strokeRect(96, 270, 1728, 810); g.setLineDash([]);
+    g.strokeRect(0, 0, 1920, 270); g.strokeRect(0, 318, 1920, 620); g.setLineDash([]);
     g.fillStyle = "#fff"; g.font = "bold 34px Segoe UI";
-    g.fillText("Hora, fecha y clima", 40, 130); g.fillText("Cuadrícula de apps", 130, 330);
+    g.fillText("Saludo, hora y clima", 40, 140); g.fillText("Carrusel de apps", 40, 370); g.fillText("Cielo: sol, nubes y lluvia", 1300, 140);
   }
   clearTimeout(temporizadorPeso);
   temporizadorPeso = setTimeout(() => SAL.toBlob(b => $("#ePeso").textContent = Math.round(b.size / 1024) + " KB" + (b.size > 1048576 ? " ⚠ pesa más de 1 MB" : b.size > 307200 ? " (aceptable)" : " ✔"),
@@ -395,128 +789,56 @@ $("#eCalidad").oninput = () => { $("#eCalVal").textContent = $("#eCalidad").valu
 $("#eCalVal").textContent = $("#eCalidad").value + " %";
 AJUSTES.forEach(([id]) => $("#eR_" + id).oninput = () => { leerAjustes(); pintarEditor(); });
 leerAjustes();
-(() => { // arrastrar y rueda del mouse
+(() => {
   const v = $("#eVisor"); let arr = null;
   v.onmousedown = e => { arr = { x:e.clientX, y:e.clientY }; v.style.cursor = "grabbing"; };
   window.addEventListener("mouseup", () => { arr = null; v.style.cursor = "grab"; });
   window.addEventListener("mousemove", e => {
-    if (!arr || !ed.img) return;
-    const k = 1920 / v.clientWidth; ed.ox += (e.clientX - arr.x) * k; ed.oy += (e.clientY - arr.y) * k;
-    arr = { x:e.clientX, y:e.clientY }; pintarEditor();
+    if (!arr || !ed.img) return; const k = 1920 / v.clientWidth;
+    ed.ox += (e.clientX - arr.x) * k; ed.oy += (e.clientY - arr.y) * k; arr = { x:e.clientX, y:e.clientY }; pintarEditor();
   });
-  v.addEventListener("wheel", e => {
-    e.preventDefault(); const r = $("#eR_zoom");
-    r.value = Math.max(100, Math.min(300, +r.value + (e.deltaY < 0 ? 5 : -5))); leerAjustes(); pintarEditor();
-  }, { passive:false });
+  v.addEventListener("wheel", e => { e.preventDefault(); const r = $("#eR_zoom");
+    r.value = Math.max(100, Math.min(300, +r.value + (e.deltaY < 0 ? 5 : -5))); leerAjustes(); pintarEditor(); }, { passive:false });
 })();
 async function guardarEditor(reemplazar) {
   if (!ed.img) return;
-  const partes = ed.url.split("/"), tipo = partes[2], paquete = partes[3], original = decodeURIComponent(partes[4]);
+  const partes = ed.url.split("/"); // /pack/tipo/paquete/carpeta/archivo
+  const tipo = partes[2], paquete = partes[3], carpeta = partes[4] === "fondos" ? "fondos" : "imagenes", original = decodeURIComponent(partes[5]);
+  if (paquete === "mexico") { $("#eMensaje").innerHTML = "<span class='mal'>El tema México se genera con código. Guarde su versión en uno de sus paquetes: súbala en «Mis imágenes».</span>"; return; }
   const nombre = (reemplazar ? original.replace(/\.[^.]+$/, "") : $("#eNombre").value.trim() || "imagen") + ".jpg";
   if (reemplazar && !confirm(`¿Reemplazar "${original}" por la versión ajustada? La original se borra.`)) return;
   pintarSalida();
   const blob = await new Promise(r => SAL.toBlob(r, "image/jpeg", +$("#eCalidad").value / 100));
   const r = await (await fetch("/api/subir", { method:"POST", body:blob,
-    headers:{...ENC, "X-Tipo":tipo, "X-Paquete":paquete, "X-Nombre":encodeURIComponent(nombre)} })).json();
+    headers:{...ENC, "X-Tipo":tipo, "X-Paquete":paquete, "X-Carpeta":carpeta, "X-Nombre":encodeURIComponent(nombre)} })).json();
   if (!r.ok) { $("#eMensaje").innerHTML = `<span class="mal">${esc(r.error)}</span>`; return; }
-  const nueva = `/img/${tipo}/${paquete}/${r.nombre}`;
+  const nueva = `/pack/${tipo}/${paquete}/${r.ruta}`;
   if (reemplazar && nueva !== ed.url) await fetch(ed.url, { method:"DELETE", headers:ENC });
-  $("#eMensaje").innerHTML = `<span class="ok">Guardada: ${esc(r.nombre)} (${Math.round(blob.size / 1024)} KB)</span>`;
+  $("#eMensaje").innerHTML = `<span class="ok">Guardada: ${esc(r.ruta)} (${Math.round(blob.size / 1024)} KB)</span>`;
   await cargarPaquetes(); $("#eImagen").value = nueva; cargarEnEditor();
 }
 $("#eGuardar").onclick = () => guardarEditor(false);
 $("#eReemplazar").onclick = () => guardarEditor(true);
 
-function horaVista() {
-  const v = $("#vHora").value, d = new Date();
-  if (v === "dia") d.setHours(10, 0); else if (v === "tarde") d.setHours(18, 0); else if (v === "noche") d.setHours(22, 0);
-  const mes = +$("#vMes").value; // el mes elegido en la lista
-  if (mes !== d.getMonth()) { d.setDate(Math.min(d.getDate(), 28)); d.setMonth(mes); }
-  return d;
-}
-function momento(d) { const m = d.getHours() * 60 + d.getMinutes(); return m >= 360 && m < 1020 ? "DIA" : m >= 1020 && m < 1170 ? "TARDE" : "NOCHE"; }
-function horaDoce(d) { const h = d.getHours() % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`; }
-
-const APPS = ["App de video", "Música", "Películas", "Series", "Deportes", "Noticias", "Fotos", "Navegador", "Juegos", "Ajustes TV"];
-const COLORES = ["#c62828","#6a1b9a","#283593","#00838f","#2e7d32","#ef6c00","#ad1457","#4527a0","#00695c","#5d4037"];
-const gotas = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 }));
-
-function dibujar(t) {
-  const cv = $("#lienzo"), g = cv.getContext("2d"), W = 1920, H = 1080, dp = 2;
-  const d = horaVista(), mo = momento(d);
-  const tipoClima = $("#vClima").value === "real" ? (climaReal?.tipo ?? null) : $("#vClima").value;
-  // --- fondo (FondoEstatico)
-  if (imgFondo) {
-    const s = Math.max(W / imgFondo.width, H / imgFondo.height);
-    g.drawImage(imgFondo, (W - imgFondo.width * s) / 2, (H - imgFondo.height * s) / 2, imgFondo.width * s, imgFondo.height * s);
-  } else {
-    const cielo = { DIA:["#1E6FB8","#7FC4EC"], TARDE:["#3B2667","#E9716B","#F6C177"], NOCHE:["#050B1F","#0B1D3A","#1B3A66"] }[mo];
-    const gr = g.createLinearGradient(0, 0, 0, H); cielo.forEach((c, i) => gr.addColorStop(i / (cielo.length - 1), c));
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    g.globalAlpha = 0.9; g.fillStyle = mo === "NOCHE" ? "#F4F1DE" : "#FFD54F";
-    g.beginPath(); g.arc(W * 0.84, H * 0.30, H * 0.06, 0, 7); g.fill(); g.globalAlpha = 1;
-    g.fillStyle = { DIA:"#2E7D32", TARDE:"#4A2C4F", NOCHE:"#0A1428" }[mo];
-    g.beginPath(); g.moveTo(0, H * 0.82); g.quadraticCurveTo(W * 0.2, H * 0.70, W * 0.42, H * 0.84);
-    g.quadraticCurveTo(W * 0.65, H * 0.72, W, H * 0.80); g.lineTo(W, H); g.lineTo(0, H); g.fill();
-  }
-  // lluvia / nieve de muestra (la animación real llega en la Fase 3)
-  if (tipoClima === "LLUVIA" || tipoClima === "TORMENTA" || tipoClima === "NIEVE") {
-    const nieve = tipoClima === "NIEVE";
-    g.strokeStyle = "rgba(200,220,255,0.55)"; g.fillStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 2;
-    for (const p of gotas) {
-      const y = ((p.y + t / 1000 * p.v * (nieve ? 0.08 : 0.9)) % 1) * H, x = p.x * W;
-      if (nieve) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
-      else { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 28); g.stroke(); }
-    }
-    if (tipoClima === "TORMENTA" && (t % 4000) < 90) { g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(0, 0, W, H); }
-  }
-  g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, 0, W, H);
-
-  // --- barra superior
-  const px = 48 * dp, py = 27 * dp;
-  g.fillStyle = "#fff"; g.textBaseline = "top"; g.font = `bold ${44 * dp}px "Segoe UI", sans-serif`;
-  g.fillText(horaDoce(d), px, py);
-  let fecha = d.toLocaleDateString("es-MX", { weekday:"long", day:"numeric", month:"long" }).replace(",", "");
-  fecha = fecha.charAt(0).toUpperCase() + fecha.slice(1);
-  g.fillStyle = "rgba(255,255,255,0.85)"; g.font = `${18 * dp}px "Segoe UI", sans-serif`; g.fillText(fecha, px, py + 60 * dp);
-  // botón ajustes
-  g.font = `${18 * dp}px "Segoe UI", sans-serif`;
-  const tb = "⚙ Ajustes", wb = g.measureText(tb).width + 40 * dp, xb = W - px - wb, yb = py + 20 * dp;
-  g.fillStyle = "rgba(255,255,255,0.2)"; redondeado(g, xb, yb, wb, 46 * dp, 23 * dp); g.fill();
-  g.fillStyle = "#fff"; g.fillText(tb, xb + 20 * dp, yb + 11 * dp);
-  // clima
-  g.textAlign = "right"; const xc = xb - 24 * dp;
-  if (tipoClima) {
-    const temp = $("#vClima").value === "real" ? climaReal.temp : 22;
-    const em = tipoClima === "DESPEJADO" && mo === "NOCHE" ? "🌙" : EMOJI[tipoClima];
-    g.font = `${32 * dp}px "Segoe UI Emoji", "Segoe UI", sans-serif`; g.fillStyle = "#fff"; g.fillText(`${em} ${temp}°C`, xc, py + 8 * dp);
-    g.font = `${16 * dp}px "Segoe UI", sans-serif`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${TEXTO[tipoClima]} · ${lugar.nombre}`, xc, py + 54 * dp);
-  } else {
-    g.font = `${16 * dp}px "Segoe UI", sans-serif`; g.fillStyle = "rgba(255,255,255,0.6)"; g.fillText(`Clima · ${lugar.nombre}`, xc, py + 30 * dp);
-  }
-  g.textAlign = "left";
-
-  // --- cuadrícula 5 columnas (la primera app con foco)
-  const top = py + 88 * dp + 16 * dp + 16 * dp, izq = px + 8 * dp, ancho = W - 2 * px - 16 * dp;
-  const col = (ancho - 4 * 24 * dp) / 5, alto = col * 9 / 16;
-  APPS.forEach((n, i) => {
-    const c = i % 5, f = Math.floor(i / 5), x = izq + c * (col + 24 * dp), y = top + f * (alto + 8 * dp + 20 * dp + 20 * dp);
-    const foco = i === 0, s = foco ? 1.1 : 1, cx = x + col / 2, cy = y + alto / 2, w = col * s, h = alto * s;
-    g.fillStyle = COLORES[i]; redondeado(g, cx - w / 2, cy - h / 2, w, h, 12 * dp); g.fill();
-    if (foco) { g.strokeStyle = "#fff"; g.lineWidth = 3 * dp; g.stroke(); }
-    g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `bold ${30 * dp}px "Segoe UI", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(n[0], cx, cy);
-    g.font = `${14 * dp}px "Segoe UI", sans-serif`; g.textBaseline = "top"; g.fillStyle = foco ? "#fff" : "rgba(255,255,255,0.75)";
-    g.fillText(n, cx, y + alto + 8 * dp + (foco ? 6 : 0)); g.textAlign = "left";
-  });
+// =====================================================================================  ARRANQUE
+(async () => {
+  ["lobster", "navidena", "pacifico", "creepster", "sniglet"].forEach(f => document.fonts.load(`40px ${f}`));
+  await cargarPaquetes();
+  // La dirección puede traer la combinación a ver: ?mes=12&hora=noche&clima=TORMENTA&nubes=100&viento=40&efectos=COMPLETO
+  const q = new URLSearchParams(location.search);
+  if (q.get("mes")) $("#vMes").value = q.get("mes");
+  if (q.get("hora")) $("#vHora").value = q.get("hora");
+  if (q.get("clima")) { $("#vClima").value = q.get("clima"); $("#vClima").onchange(); }
+  if (q.get("nubes")) $("#vNub").value = q.get("nubes");
+  if (q.get("viento")) $("#vVie").value = q.get("viento");
+  if (q.get("efectos")) $("#vEfectos").value = q.get("efectos");
+  if (q.get("paquete")) $("#vPaquete").value = q.get("paquete");
+  $("#vNub").oninput();
+  const h = location.hash.slice(1); if (h && document.querySelector(`nav button[data-p="${h}"]`)) irA(h);
+  cargarEstado(); setInterval(cargarEstado, 4000);
+  traerClima(); setInterval(traerClima, 30 * 60000);
   requestAnimationFrame(dibujar);
-}
-function redondeado(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
-
-// ---------- arranque (la dirección puede abrir una pestaña: #vista, #imagenes, #editor)
-if (location.hash && document.querySelector(`nav button[data-p="${location.hash.slice(1)}"]`)) irA(location.hash.slice(1));
-cargarEstado(); setInterval(cargarEstado, 3000);
-cargarPaquetes(); traerClima(); setInterval(traerClima, 30 * 60000);
-requestAnimationFrame(dibujar);
+})();
 </script>
 </body>
+</html>

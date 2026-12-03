@@ -11,10 +11,14 @@ import androidx.core.graphics.drawable.toBitmap
 data class AppEntrada(
     val paquete: String,
     val nombre: String,
-    val imagen: ImageBitmap?,
-    /** true = banner horizontal de TV; false = ícono cuadrado. */
-    val esBanner: Boolean,
-)
+    /** Banner horizontal de TV (16:9), si la app lo tiene. Va en adornos rectangulares y en "Todas las apps". */
+    val banner: ImageBitmap?,
+    /** Ícono cuadrado. Va en adornos redondos (esfera, corazón…). */
+    val icono: ImageBitmap?,
+) {
+    val imagen: ImageBitmap? get() = banner ?: icono
+    val esBanner: Boolean get() = banner != null
+}
 
 object Apps {
     private const val TAG = "MiLauncher"
@@ -22,10 +26,13 @@ object Apps {
     // Tamaños pequeños a propósito: la TV tiene poca memoria libre.
     private const val BANNER_W = 240
     private const val BANNER_H = 135
-    private const val ICONO = 96
+    private const val ICONO = 128
 
-    /** Lista de apps que se pueden abrir (categorías de TV y normales), sin repetir y sin esta misma app. */
-    fun cargar(context: Context): List<AppEntrada> {
+    /**
+     * Lista de apps que se pueden abrir (categorías de TV y normales), sin repetir y sin esta misma app.
+     * [usos] da cuántas veces se ha abierto cada una: las más usadas van primero.
+     */
+    fun cargar(context: Context, usos: (String) -> Int = { 0 }): List<AppEntrada> {
         val pm = context.packageManager
         val resultado = LinkedHashMap<String, AppEntrada>()
         val categorias = listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)
@@ -35,26 +42,22 @@ object Apps {
                 val info = ri.activityInfo
                 val paquete = info.packageName
                 if (paquete == context.packageName || paquete in resultado) continue
-                try {
-                    val banner = info.loadBanner(pm) ?: info.applicationInfo.loadBanner(pm)
-                    val imagen: Bitmap
-                    val esBanner: Boolean
-                    if (banner != null) {
-                        imagen = banner.toBitmap(BANNER_W, BANNER_H)
-                        esBanner = true
-                    } else {
-                        imagen = info.loadIcon(pm).toBitmap(ICONO, ICONO)
-                        esBanner = false
-                    }
-                    resultado[paquete] = AppEntrada(paquete, ri.loadLabel(pm).toString(), imagen.asImageBitmap(), esBanner)
+                val nombre = ri.loadLabel(pm).toString()
+                val banner: Bitmap? = try {
+                    (info.loadBanner(pm) ?: info.applicationInfo.loadBanner(pm))?.toBitmap(BANNER_W, BANNER_H)
                 } catch (e: Exception) {
-                    Log.w(TAG, "No se pudo leer la app $paquete", e)
-                    resultado[paquete] = AppEntrada(paquete, ri.loadLabel(pm).toString(), null, false)
+                    Log.w(TAG, "Sin banner: $paquete", e); null
                 }
+                val icono: Bitmap? = try {
+                    info.loadIcon(pm).toBitmap(ICONO, ICONO)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Sin ícono: $paquete", e); null
+                }
+                resultado[paquete] = AppEntrada(paquete, nombre, banner?.asImageBitmap(), icono?.asImageBitmap())
             }
         }
         Log.i(TAG, "Apps encontradas: ${resultado.size}")
-        return resultado.values.sortedBy { it.nombre.lowercase() }
+        return resultado.values.sortedWith(compareByDescending<AppEntrada> { usos(it.paquete) }.thenBy { it.nombre.lowercase() })
     }
 
     /** Abre una app. Primero intenta su entrada de TV y luego la normal. */

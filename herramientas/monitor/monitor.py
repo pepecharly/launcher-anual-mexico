@@ -86,17 +86,46 @@ def apks() -> list[dict]:
     return lista
 
 
+_estado_cache: dict = {}
+
+
+def vigilar_estado() -> None:
+    """Calcula el estado en segundo plano: Docker y Git pueden tardar mucho (p. ej. mientras compila)
+    y la página no debe quedarse esperando."""
+    import time
+    global _estado_cache
+    while True:
+        try:
+            _estado_cache = calcular_estado()
+        except Exception as e:  # noqa: BLE001
+            _estado_cache = {**_estado_cache, "error": str(e)}
+        time.sleep(4)
+
+
 def estado() -> dict:
-    global _proceso_build
+    """Lo último calculado, más el avance de la compilación (eso sí es al instante)."""
+    base = dict(_estado_cache) if _estado_cache else {
+        "fases": fases(), "bitacora": ultima_bitacora(), "apks": apks(), "docker": "Revisando…", "dockerOk": False,
+        "git": {"rama": "", "remoto": "", "commits": [], "pendientes": []}}
+    base["build"] = estado_build()
+    base["apks"] = apks()
+    return base
+
+
+def estado_build() -> dict:
+    with _candado:
+        compilando = _proceso_build is not None and _proceso_build.poll() is None
+        resultado = None if _proceso_build is None or compilando else _proceso_build.returncode
+    log = leer(LOG_BUILD)
+    return {"compilando": compilando, "resultado": resultado, "log": "\n".join(log.splitlines()[-60:])}
+
+
+def calcular_estado() -> dict:
     cod, docker = correr(["docker", "info", "--format", "{{.ServerVersion}}"])
     _, rama = correr(["git", "branch", "--show-current"])
     _, commits = correr(["git", "log", "--oneline", "-8"])
     _, cambios = correr(["git", "status", "--porcelain"])
     _, remoto = correr(["git", "remote", "get-url", "origin"])
-    with _candado:
-        compilando = _proceso_build is not None and _proceso_build.poll() is None
-        resultado = None if _proceso_build is None or compilando else _proceso_build.returncode
-    log = leer(LOG_BUILD)
     return {
         "fases": fases(),
         "bitacora": ultima_bitacora(),
@@ -105,30 +134,35 @@ def estado() -> dict:
         "dockerOk": cod == 0,
         "git": {"rama": rama, "remoto": remoto, "commits": commits.splitlines(),
                 "pendientes": [l for l in cambios.splitlines() if l.strip()]},
-        "build": {"compilando": compilando, "resultado": resultado,
-                  "log": "\n".join(log.splitlines()[-60:])},
     }
 
 
-def compilar() -> dict:
+def compilar(personal: bool = False) -> dict:
     global _proceso_build
     with _candado:
         if _proceso_build is not None and _proceso_build.poll() is None:
             return {"ok": False, "mensaje": "Ya hay una compilación en marcha."}
         DIST.mkdir(exist_ok=True)
         salida = open(LOG_BUILD, "w", encoding="utf-8")
-        salida.write(f"Compilación iniciada {datetime.now():%d/%m/%Y %H:%M}\n")
+        salida.write(f"Compilación {'PERSONAL ' if personal else ''}iniciada {datetime.now():%d/%m/%Y %H:%M}\n")
         salida.flush()
         if sys.platform == "win32":
             cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(RAIZ / "build.ps1")]
+            if personal:
+                cmd.append("-Personal")
         else:
-            cmd = ["sh", str(RAIZ / "build.sh")]
+            cmd = ["sh", str(RAIZ / "build.sh")] + (["--personal"] if personal else [])
         _proceso_build = subprocess.Popen(cmd, cwd=RAIZ, stdout=salida, stderr=subprocess.STDOUT,
                                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return {"ok": True, "mensaje": "Compilación iniciada."}
 
 
-# ---------------------------------------------------------------- imágenes
+# ---------------------------------------------------------------- paquetes de tema e imágenes
+
+FUENTES = RAIZ / "app" / "src" / "main" / "res" / "font"
+CARPETAS_IMG = ("imagenes", "fondos", "deco")  # subcarpetas de un paquete que tienen imágenes
+MOMENTOS = ("dia", "tarde", "noche")
+
 
 def carpeta_paquete(tipo: str, paquete: str) -> Path:
     if tipo not in CARPETAS_TEMAS or not NOMBRE_OK.match(paquete):
@@ -145,20 +179,38 @@ def nombre_archivo_seguro(nombre: str) -> str:
     return tronco + ext
 
 
+def archivo_de_paquete(tipo: str, paquete: str, relativo: str) -> Path:
+    """Ruta de un archivo dentro de un paquete, sin dejar salir de su carpeta."""
+    base = carpeta_paquete(tipo, paquete).resolve()
+    destino = (base / relativo).resolve()
+    if base not in destino.parents or not destino.is_file():
+        raise ValueError("Archivo no encontrado.")
+    return destino
+
+
+def leer_ficha(carpeta: Path) -> dict:
+    try:
+        return json.loads((carpeta / "paquete.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def paquetes() -> list[dict]:
     lista = []
     for tipo, carpeta in CARPETAS_TEMAS.items():
         if not carpeta.exists():
             continue
         for p in sorted(x for x in carpeta.iterdir() if x.is_dir() and NOMBRE_OK.match(x.name)):
-            dir_img = p / "imagenes"
             imgs = []
-            if dir_img.exists():
-                for f in sorted(dir_img.iterdir()):
-                    if f.suffix.lower() in EXTENSIONES:
-                        imgs.append({"nombre": f.name, "kb": round(f.stat().st_size / 1024),
-                                     "url": f"/img/{tipo}/{p.name}/{f.name}"})
-            lista.append({"tipo": tipo, "nombre": p.name, "imagenes": imgs})
+            for sub in CARPETAS_IMG:
+                d = p / sub
+                if d.exists():
+                    for f in sorted(d.iterdir()):
+                        if f.suffix.lower() in EXTENSIONES:
+                            imgs.append({"nombre": f.name, "ruta": f"{sub}/{f.name}", "carpeta": sub,
+                                         "kb": round(f.stat().st_size / 1024),
+                                         "url": f"/pack/{tipo}/{p.name}/{sub}/{f.name}"})
+            lista.append({"tipo": tipo, "nombre": p.name, "imagenes": imgs, "ficha": leer_ficha(p)})
     return lista
 
 
@@ -169,6 +221,24 @@ def crear_paquete(tipo: str, paquete: str) -> None:
     if not info.exists():
         info.write_text(json.dumps({"nombre": paquete, "privado": tipo == "privado"}, indent=2,
                                    ensure_ascii=False), encoding="utf-8")
+
+
+def asignar_fondo(datos: dict) -> None:
+    """Usa una imagen del paquete como fondo de un mes (o de todo el año) y un momento (o todos)."""
+    tipo, paquete, ruta = datos.get("tipo", ""), datos.get("paquete", ""), datos.get("ruta", "")
+    mes, momento = str(datos.get("mes", "todos")), datos.get("momento", "todos")
+    carpeta = carpeta_paquete(tipo, paquete)
+    archivo_de_paquete(tipo, paquete, ruta)  # valida que exista dentro del paquete
+    if mes != "todos" and mes not in {str(i) for i in range(1, 13)}:
+        raise ValueError("Mes no válido.")
+    if momento != "todos" and momento not in MOMENTOS:
+        raise ValueError("Momento no válido.")
+    ficha = leer_ficha(carpeta) or {"nombre": paquete, "privado": tipo == "privado"}
+    destino = ficha.setdefault("todos", {}) if mes == "todos" else ficha.setdefault("meses", {}).setdefault(mes, {})
+    fondos = destino.setdefault("fondos", {})
+    for m in (MOMENTOS if momento == "todos" else (momento,)):
+        fondos[m] = ruta
+    (carpeta / "paquete.json").write_text(json.dumps(ficha, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 # ---------------------------------------------------------------- servidor
@@ -210,14 +280,15 @@ class Manejador(BaseHTTPRequestHandler):
             return self._json(estado())
         if ruta == "/api/paquetes":
             return self._json(paquetes())
-        if ruta.startswith("/img/"):
-            partes = ruta.split("/")
+        if ruta.startswith("/fuentes/"):
+            f = (FUENTES / Path(ruta).name).resolve()
+            if f.parent == FUENTES.resolve() and f.suffix == ".ttf" and f.is_file():
+                return self._archivo(f, "font/ttf")
+        if ruta.startswith("/pack/"):
+            partes = ruta.split("/", 4)  # "", "pack", tipo, paquete, resto
             if len(partes) == 5:
                 try:
-                    carpeta = carpeta_paquete(partes[2], partes[3]) / "imagenes"
-                    archivo = (carpeta / nombre_archivo_seguro(partes[4])).resolve()
-                    if archivo.parent == carpeta.resolve() and archivo.is_file():
-                        return self._archivo(archivo)
+                    return self._archivo(archivo_de_paquete(partes[2], partes[3], partes[4]))
                 except ValueError:
                     pass
         self._json({"error": "No encontrado"}, 404)
@@ -229,20 +300,28 @@ class Manejador(BaseHTTPRequestHandler):
         largo = int(self.headers.get("Content-Length") or 0)
         try:
             if ruta == "/api/compilar":
-                return self._json(compilar())
+                return self._json(compilar(personal="personal=1" in (urlparse(self.path).query or "")))
             if ruta == "/api/paquetes":
                 datos = json.loads(self.rfile.read(largo) or b"{}")
                 crear_paquete(datos.get("tipo", ""), datos.get("nombre", ""))
+                return self._json({"ok": True})
+            if ruta == "/api/asignar":
+                asignar_fondo(json.loads(self.rfile.read(largo) or b"{}"))
                 return self._json({"ok": True})
             if ruta == "/api/subir":
                 # Cuerpo = bytes de la imagen; datos en encabezados (sin módulos extra).
                 if largo <= 0 or largo > MAX_BYTES:
                     raise ValueError("La imagen está vacía o pesa más de 20 MB.")
-                carpeta = carpeta_paquete(self.headers.get("X-Tipo", ""), self.headers.get("X-Paquete", ""))
+                tipo, paquete = self.headers.get("X-Tipo", ""), self.headers.get("X-Paquete", "")
+                sub = self.headers.get("X-Carpeta", "imagenes")
+                if sub not in ("imagenes", "fondos"):
+                    raise ValueError("Carpeta no válida.")
+                carpeta = carpeta_paquete(tipo, paquete)
                 nombre = nombre_archivo_seguro(unquote(self.headers.get("X-Nombre", "")))
-                crear_paquete(self.headers["X-Tipo"], self.headers["X-Paquete"])
-                (carpeta / "imagenes" / nombre).write_bytes(self.rfile.read(largo))
-                return self._json({"ok": True, "nombre": nombre})
+                crear_paquete(tipo, paquete)
+                (carpeta / sub).mkdir(exist_ok=True)
+                (carpeta / sub / nombre).write_bytes(self.rfile.read(largo))
+                return self._json({"ok": True, "nombre": nombre, "ruta": f"{sub}/{nombre}"})
         except (ValueError, KeyError, json.JSONDecodeError) as e:
             return self._json({"ok": False, "error": str(e)}, 400)
         self._json({"error": "No encontrado"}, 404)
@@ -250,13 +329,11 @@ class Manejador(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if not self._permitido():
             return
-        partes = unquote(urlparse(self.path).path).split("/")
-        # /img/<tipo>/<paquete>/<archivo>
+        partes = unquote(urlparse(self.path).path).split("/", 4)
         try:
-            if len(partes) == 5 and partes[1] == "img":
-                carpeta = (carpeta_paquete(partes[2], partes[3]) / "imagenes").resolve()
-                archivo = (carpeta / nombre_archivo_seguro(partes[4])).resolve()
-                if archivo.parent == carpeta and archivo.is_file():
+            if len(partes) == 5 and partes[1] == "pack":
+                archivo = archivo_de_paquete(partes[2], partes[3], partes[4])
+                if archivo.suffix.lower() in EXTENSIONES and archivo.parent.name in CARPETAS_IMG:
                     archivo.unlink()
                     return self._json({"ok": True})
         except ValueError as e:
@@ -265,6 +342,7 @@ class Manejador(BaseHTTPRequestHandler):
 
 
 def main():
+    threading.Thread(target=vigilar_estado, daemon=True).start()
     servidor = ThreadingHTTPServer(("127.0.0.1", PUERTO), Manejador)  # solo esta PC
     url = f"http://127.0.0.1:{PUERTO}"
     print(f"Monitor del Launcher Anual en {url}")

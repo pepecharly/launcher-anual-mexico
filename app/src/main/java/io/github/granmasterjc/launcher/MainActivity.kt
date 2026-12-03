@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
     private var clima by mutableStateOf<Clima?>(null)
     private var ahora by mutableStateOf(LocalDateTime.now())
     private var pantalla by mutableStateOf(Pantalla.INICIO)
-    private var ciudad by mutableStateOf("")
+    private var enPantalla by mutableStateOf(false) // las animaciones solo corren con la app en pantalla
     private var ultimoClima = 0L
 
     /** Recarga la lista cuando se instala o desinstala una app. */
@@ -52,7 +52,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ajustes = Ajustes(this)
-        ciudad = ajustes.ciudad
 
         // En la pantalla de inicio, ATRÁS no hace nada (un launcher no se "cierra").
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -93,20 +92,20 @@ class MainActivity : ComponentActivity() {
             RaizLauncher(
                 pantalla = pantalla,
                 apps = apps,
-                clima = clima,
-                ciudad = ciudad,
+                climaReal = clima,
                 ahora = ahora,
-                onAbrirApp = { Apps.abrir(this, it.paquete) },
+                activo = enPantalla && pantalla == Pantalla.INICIO,
+                ajustes = ajustes,
+                onAbrirApp = {
+                    ajustes.sumarUso(it.paquete)
+                    Apps.abrir(this, it.paquete)
+                },
                 onCambiarPantalla = { pantalla = it },
                 onLugarElegido = { lugar ->
-                    ajustes.ciudad = lugar.nombre
-                    ajustes.latitud = lugar.latitud
-                    ajustes.longitud = lugar.longitud
-                    ciudad = lugar.nombre
+                    ajustes.guardarLugar(lugar.nombre, lugar.latitud, lugar.longitud)
                     clima = null
                     lifecycleScope.launch { actualizarClima() }
                 },
-                ajustes = ajustes,
             )
         }
     }
@@ -117,6 +116,17 @@ class MainActivity : ComponentActivity() {
         pantalla = Pantalla.INICIO
     }
 
+    override fun onResume() {
+        super.onResume()
+        enPantalla = true
+    }
+
+    override fun onPause() {
+        // Se pausa toda animación (paisaje, nubes, partículas) mientras otra app está encima.
+        enPantalla = false
+        super.onPause()
+    }
+
     override fun onDestroy() {
         unregisterReceiver(receptorPaquetes)
         super.onDestroy()
@@ -124,7 +134,7 @@ class MainActivity : ComponentActivity() {
 
     private fun cargarApps() {
         lifecycleScope.launch {
-            apps = withContext(Dispatchers.IO) { Apps.cargar(this@MainActivity) }
+            apps = withContext(Dispatchers.IO) { Apps.cargar(this@MainActivity, ajustes::usos) }
         }
     }
 

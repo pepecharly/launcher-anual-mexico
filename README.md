@@ -6,7 +6,16 @@ Pantalla de inicio (launcher) para **Fire TV** y **Android TV** que cambia de as
 - **la hora**: día, tarde y noche;
 - **el clima real**: soleado, nublado, lluvia y tormenta (datos de [Open-Meteo](https://open-meteo.com), sin llave).
 
+Cada mes tiene su paisaje en tres versiones (día, tarde y noche) y sus adornos: en Navidad las apps son esferas colgadas de una escarcha; en febrero, corazones; en Halloween, calabazas. Encima, el launcher dibuja en vivo el sol, la luna, las nubes (más rápidas con más viento), la lluvia, los rayos y la nieve según el clima real.
+
+Las apps se recorren en un carrusel, como en el PS3. Las que más usas aparecen primero.
+
 > Estado: en desarrollo. Ver [`docs/PLAN.md`](docs/PLAN.md).
+
+## Temas propios
+
+Puedes hacer tu propio paquete de tema con tus imágenes, sin tocar el código: ver [`docs/TEMAS.md`](docs/TEMAS.md).
+Los temas con derechos de autor van en `themes-private/`, que nunca se sube.
 
 ## Instalar
 
@@ -19,6 +28,7 @@ Requisitos: Android 9 (Fire OS 7) o superior.
 ## Compilar
 
 Solo necesitas **Docker** y **Git**. No hace falta instalar Java ni el Android SDK.
+Con `-Personal` (Windows) o `--personal` (Linux/macOS), el APK incluye también tus temas privados. Ese APK es solo para tu TV.
 
 ```bash
 git clone https://github.com/pepecharly/launcher-anual-mexico.git
@@ -53,4 +63,4 @@ Los temas con derechos de autor (personajes de anime, marcas, etc.) **no** se ac
 
 ## Licencia
 
-[MIT](LICENSE).
+[MIT](LICENSE). Las fuentes (Lobster, Berkshire Swash, Pacifico, Creepster y Sniglet) son de Google Fonts, con licencia [SIL OFL 1.1](docs/licencias-fuentes/).

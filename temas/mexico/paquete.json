@@ -1,0 +1,424 @@
+{
+  "nombre": "México",
+  "descripcion": "Tema por omisión: 12 temas mexicanos dibujados con código. Licencia MIT.",
+  "privado": false,
+  "version": 1,
+  "meses": {
+    "1": {
+      "titulo": "Día de Reyes",
+      "saludo": "¡Feliz Día de Reyes!",
+      "fuente": "navidena",
+      "acento": "#F6C445",
+      "fondos": {
+        "dia": "fondos/01-dia.jpg",
+        "tarde": "fondos/01-tarde.jpg",
+        "noche": "fondos/01-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/01-1.png",
+          "deco/01-2.png",
+          "deco/01-3.png"
+        ],
+        "ventana": {
+          "forma": "rect",
+          "x": 0.16666666666666666,
+          "y": 0.4666666666666667,
+          "w": 0.6666666666666666,
+          "h": 0.32142857142857145
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "rebote",
+      "particulas": {
+        "tipo": "destellos",
+        "color": "#FFE082"
+      }
+    },
+    "2": {
+      "titulo": "Amor y amistad",
+      "saludo": "¡Feliz día del amor y la amistad!",
+      "fuente": "pacifico",
+      "acento": "#FF8FB1",
+      "fondos": {
+        "dia": "fondos/02-dia.jpg",
+        "tarde": "fondos/02-tarde.jpg",
+        "noche": "fondos/02-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/02-1.png",
+          "deco/02-2.png",
+          "deco/02-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.5,
+          "r": 0.24444444444444444
+        },
+        "movimiento": "colgar",
+        "cuerda": "cordel"
+      },
+      "abrir": "latido",
+      "particulas": {
+        "tipo": "corazones",
+        "color": "#F48FB1"
+      }
+    },
+    "3": {
+      "titulo": "Primavera",
+      "saludo": "¡Llegó la primavera!",
+      "fuente": "lobster",
+      "acento": "#B39DDB",
+      "fondos": {
+        "dia": "fondos/03-dia.jpg",
+        "tarde": "fondos/03-tarde.jpg",
+        "noche": "fondos/03-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/03-1.png",
+          "deco/03-2.png",
+          "deco/03-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.4523809523809524,
+          "r": 0.2388888888888889
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "girar",
+      "particulas": {
+        "tipo": "petalos",
+        "color": "#CE93D8"
+      }
+    },
+    "4": {
+      "titulo": "Día del Niño",
+      "saludo": "¡Feliz Día del Niño!",
+      "fuente": "sniglet",
+      "acento": "#FFD54F",
+      "fondos": {
+        "dia": "fondos/04-dia.jpg",
+        "tarde": "fondos/04-tarde.jpg",
+        "noche": "fondos/04-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/04-1.png",
+          "deco/04-2.png",
+          "deco/04-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.40476190476190477,
+          "r": 0.25
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "subir",
+      "particulas": {
+        "tipo": "burbujas",
+        "color": "#B3E5FC"
+      }
+    },
+    "5": {
+      "titulo": "Día de las Madres",
+      "saludo": "¡Feliz Día de las Madres!",
+      "fuente": "pacifico",
+      "acento": "#F48FB1",
+      "fondos": {
+        "dia": "fondos/05-dia.jpg",
+        "tarde": "fondos/05-tarde.jpg",
+        "noche": "fondos/05-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/05-1.png",
+          "deco/05-2.png",
+          "deco/05-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.47619047619047616,
+          "r": 0.25
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "latido",
+      "particulas": {
+        "tipo": "petalos",
+        "color": "#F8BBD0"
+      }
+    },
+    "6": {
+      "titulo": "Día del Padre",
+      "saludo": "¡Feliz Día del Padre!",
+      "fuente": "lobster",
+      "acento": "#90CAF9",
+      "fondos": {
+        "dia": "fondos/06-dia.jpg",
+        "tarde": "fondos/06-tarde.jpg",
+        "noche": "fondos/06-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/06-1.png",
+          "deco/06-2.png",
+          "deco/06-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.6428571428571429,
+          "r": 0.24444444444444444
+        },
+        "movimiento": "colgar",
+        "cuerda": "cordel"
+      },
+      "abrir": "girar"
+    },
+    "7": {
+      "titulo": "Verano",
+      "saludo": "¡A disfrutar el verano!",
+      "fuente": "sniglet",
+      "acento": "#4FC3F7",
+      "fondos": {
+        "dia": "fondos/07-dia.jpg",
+        "tarde": "fondos/07-tarde.jpg",
+        "noche": "fondos/07-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/07-1.png",
+          "deco/07-2.png",
+          "deco/07-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.5,
+          "r": 0.25555555555555554
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "rebote",
+      "particulas": {
+        "tipo": "burbujas",
+        "color": "#E1F5FE"
+      }
+    },
+    "8": {
+      "titulo": "Regreso a clases",
+      "saludo": "¡Feliz regreso a clases!",
+      "fuente": "sniglet",
+      "acento": "#AED581",
+      "fondos": {
+        "dia": "fondos/08-dia.jpg",
+        "tarde": "fondos/08-tarde.jpg",
+        "noche": "fondos/08-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/08-1.png",
+          "deco/08-2.png",
+          "deco/08-3.png"
+        ],
+        "ventana": {
+          "forma": "rect",
+          "x": 0.16666666666666666,
+          "y": 0.3238095238095238,
+          "w": 0.6666666666666666,
+          "h": 0.32142857142857145
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "zoom"
+    },
+    "9": {
+      "titulo": "Fiestas patrias",
+      "saludo": "¡Viva México!",
+      "fuente": "lobster",
+      "acento": "#66BB6A",
+      "fondos": {
+        "dia": "fondos/09-dia.jpg",
+        "tarde": "fondos/09-tarde.jpg",
+        "noche": "fondos/09-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/09-1.png",
+          "deco/09-2.png",
+          "deco/09-3.png"
+        ],
+        "ventana": {
+          "forma": "rect",
+          "x": 0.16666666666666666,
+          "y": 0.3047619047619048,
+          "w": 0.6666666666666666,
+          "h": 0.32142857142857145
+        },
+        "movimiento": "colgar",
+        "cuerda": "cordel"
+      },
+      "abrir": "rebote",
+      "particulas": {
+        "tipo": "fuegos",
+        "color": "#FFFFFF"
+      }
+    },
+    "10": {
+      "titulo": "Halloween",
+      "saludo": "¡Feliz Halloween!",
+      "fuente": "creepster",
+      "acento": "#FF9800",
+      "fondos": {
+        "dia": "fondos/10-dia.jpg",
+        "tarde": "fondos/10-tarde.jpg",
+        "noche": "fondos/10-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/10-1.png",
+          "deco/10-2.png",
+          "deco/10-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.5952380952380952,
+          "r": 0.25555555555555554
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "temblar",
+      "particulas": {
+        "tipo": "hojas",
+        "color": "#FF9800"
+      }
+    },
+    "11": {
+      "titulo": "Día de Muertos",
+      "saludo": "¡Feliz Día de Muertos!",
+      "fuente": "lobster",
+      "acento": "#FFA726",
+      "fondos": {
+        "dia": "fondos/11-dia.jpg",
+        "tarde": "fondos/11-tarde.jpg",
+        "noche": "fondos/11-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/11-1.png",
+          "deco/11-2.png",
+          "deco/11-3.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.4523809523809524,
+          "r": 0.2388888888888889
+        },
+        "movimiento": "flotar",
+        "cuerda": null
+      },
+      "abrir": "girar",
+      "particulas": {
+        "tipo": "petalos",
+        "color": "#FFA726"
+      }
+    },
+    "12": {
+      "titulo": "Navidad",
+      "saludo": "¡Feliz Navidad!",
+      "fuente": "navidena",
+      "acento": "#E53935",
+      "fondos": {
+        "dia": "fondos/12-dia.jpg",
+        "tarde": "fondos/12-tarde.jpg",
+        "noche": "fondos/12-noche.jpg"
+      },
+      "sol": {
+        "x": 0.6,
+        "y": 0.17
+      },
+      "decoracion": {
+        "imagenes": [
+          "deco/12-1.png",
+          "deco/12-2.png",
+          "deco/12-3.png",
+          "deco/12-4.png"
+        ],
+        "ventana": {
+          "forma": "circulo",
+          "x": 0.5,
+          "y": 0.5476190476190477,
+          "r": 0.25555555555555554
+        },
+        "movimiento": "colgar",
+        "cuerda": "escarcha"
+      },
+      "abrir": "girar",
+      "particulas": {
+        "tipo": "nieve",
+        "color": "#FFFFFF"
+      }
+    }
+  }
+}

@@ -69,3 +69,40 @@ Registro de cada paso, con fecha, para poder repetirlo.
      - guías de dónde quedan la hora y las apps;
      - calidad JPG con el peso del resultado.
      Guarda la imagen en 1920×1080, como imagen nueva o reemplazando la original.
+
+## 03-dic-2026: Temas por mes, clima en vivo y carrusel (fases 2 y 3)
+
+1. Se tomó como referencia el launcher de fan de One Piece (`kevinAcevedo240/grand-line-tv`) y se adaptaron sus ideas a México:
+   - carrusel tipo PS3;
+   - paisaje vivo;
+   - saludo, hora grande y fecha;
+   - botones abajo;
+   - niveles de efectos.
+
+   No se copió ninguna de sus imágenes ni su diseño.
+2. Se descargaron 5 fuentes OFL de Google Fonts: Lobster, Berkshire Swash, Pacifico, Creepster y Sniglet. Sus licencias están en `docs/licencias-fuentes/`. Mountains of Christmas se descartó porque es Apache, no OFL.
+3. `herramientas/generar_tema_mexico.py` dibuja con código el paquete `temas/mexico`:
+   - 36 fondos (12 meses × día, tarde y noche);
+   - 37 adornos de apps;
+   - `paquete.json`.
+
+   También genera el paquete de práctica `temas/practica`. Se borró el paquete `temas/ejemplos`.
+4. En la app:
+   - `Temas.kt` lee los paquetes y los combina con México.
+   - `Paisaje.kt` dibuja el clima en vivo: sol, luna, estrellas y nubes según la nubosidad y el viento; lluvia, rayos, nieve, neblina y las partículas de cada mes. Todo se pausa en onPause.
+   - `Carrusel.kt` muestra las apps como adornos que cuelgan y se mecen, o flotan, cada mes con su animación al abrir.
+   - En Ajustes se agregaron el nivel de efectos, el paquete de tema y un modo de prueba de mes, hora y clima.
+5. Compilación:
+   - Los paquetes de `temas/` entran al APK.
+   - `themes-private/` solo entra con `build.ps1 -Personal`. Ese APK es personal y no se publica.
+6. Cambios en el monitor:
+   - la Vista previa se volvió un simulador: flechas y Enter como el control; mes, hora, clima, nubes y viento;
+   - pestaña **Temas**, con los 12 meses;
+   - en **Mis imágenes**, la opción "Usar como fondo".
+7. El monitor no mostraba las imágenes mientras Docker compilaba. El estado tardaba 28 s en responder y llenaba las conexiones del navegador. Ahora el estado se calcula en segundo plano.
+8. Compilación de `launcher-anual-mexico-0.2.0.apk` (5.6 MB):
+   - el primer intento falló por una variable `visible` que chocaba con Android; se renombró;
+   - en el segundo intento, Claude Code detuvo la ventana que seguía la compilación porque la PC tenía poca memoria, pero Docker la terminó por su cuenta;
+   - se revisó el APK: trae los temas y las fuentes, es `internalOnly` e incluye armeabi-v7a.
+
+**Siguiente paso:** instalar el APK 0.2.0 en la TV desde el proyecto WiFi y probarlo.

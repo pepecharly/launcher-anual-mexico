@@ -35,6 +35,26 @@ android {
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
+// ---- Paquetes de tema: temas/ (públicos) se copian a assets/temas dentro del APK.
+// Los privados (themes-private/, con derechos de autor) SOLO entran con -PincluirPrivados=true:
+// ese APK es de uso personal y nunca se publica.
+val incluirPrivados = (project.findProperty("incluirPrivados") as String?) == "true"
+val temasAssets = layout.buildDirectory.dir("generated/temas-assets")
+val copiarTemas by tasks.registering(Sync::class) {
+    into(temasAssets.map { it.dir("temas") })
+    from(rootProject.file("temas")) {
+        exclude("practica/**")
+        include("**/*.json", "**/*.jpg", "**/*.jpeg", "**/*.png", "**/*.webp")
+    }
+    if (incluirPrivados) {
+        from(rootProject.file("themes-private")) {
+            include("**/*.json", "**/*.jpg", "**/*.jpeg", "**/*.png", "**/*.webp")
+        }
+    }
+}
+android.sourceSets.getByName("main").assets.srcDir(temasAssets)
+tasks.named("preBuild") { dependsOn(copiarTemas) }
+
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(bom)
