@@ -44,7 +44,7 @@ The project must be usable by anyone:
 | Backgrounds | **Drawn in code** (sky, sun/moon, clouds, rain, snow, ornaments, papel picado…). Paint once to a bitmap and only animate transforms. | Light, and no copyright issues. |
 | HOME button on Fire TV | **AccessibilityService** that detects `com.amazon.tv.launcher` in the foreground and launches ours (the same method Projectivy uses). Also declare LAUNCHER + HOME categories for Android TV. | **NEVER `pm disable-user com.amazon.tv.launcher`.** On a Fire **TV** set it also handles HDMI inputs, Live TV and Settings. Disabling it can brick the UX, and on Fire OS 7.7 it is protected anyway. |
 | Google Play Services | Do not use them. | Fire TV does not have them. |
-| License / repo | **MIT**, public repo `github.com/pepecharly/launcher-anual-mexico`. | Decided 03-dec-2026. Open to contributions. |
+| License / repo | **PolyForm Noncommercial 1.0.0** since v0.4.1 (versions up to 0.4.0 were MIT). © 2026 pepecharly: free for study and non-commercial use, no selling. Public repo `github.com/pepecharly/launcher-anual-mexico`. Contributions grant the author rights, including commercial use (`CONTRIBUTING.md`). | Changed 03-dec-2026 by the user: v2 will be commercial (stores, paid templates and features). |
 
 ## Themes (Mexico)
 
@@ -99,7 +99,7 @@ Reference for a One Piece design: https://github.com/kevinAcevedo240/grand-line-
 
 1. Docker build image: approved.
 2. GitHub: Claude created the public repo through the GitHub API, using the login stored in Git Credential Manager.
-3. Public repo, MIT license.
+3. Public repo. MIT at first; changed to PolyForm Noncommercial 1.0.0 on 03-dec-2026 (v0.4.1).
 4. Package name: `io.github.granmasterjc.launcher`.
 
 ## PC inventory (03-dec-2026)

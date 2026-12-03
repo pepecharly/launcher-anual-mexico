@@ -230,6 +230,51 @@ fun Carrusel(
     }
 }
 
+/**
+ * Carrusel quieto para la vista previa de Ajustes: misma posición y tamaño que el real,
+ * sin animación y sin tomar el foco del control.
+ */
+@Composable
+fun CarruselEstatico(apps: List<AppEntrada>, tema: TemaMes, decos: List<ImageBitmap>, modifier: Modifier = Modifier) {
+    val colgar = tema.decoracion.movimiento == "colgar"
+    val densidad = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth().height(ALTO + Y_CUERDA + COMBA + 40.dp)) {
+        val anchoPx = with(densidad) { maxWidth.toPx() }
+        val yCuerda = with(densidad) { Y_CUERDA.toPx() }
+        val comba = with(densidad) { COMBA.toPx() }
+        fun alturaCuerda(x: Float): Float {
+            val u = ((x - anchoPx / 2f) / (anchoPx / 2f)).coerceIn(-1f, 1f)
+            return yCuerda + comba * (1f - u * u)
+        }
+        if (colgar && tema.decoracion.cuerda != null) Cuerda(tema.decoracion.cuerda, ::alturaCuerda)
+        val lista = apps.take(5)
+        for (i in lista.indices.reversed()) {
+            val app = lista[i]
+            val deco = if (decos.isEmpty()) null else decos[abs(app.paquete.hashCode()) % decos.size]
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .size(ANCHO, ALTO)
+                    .graphicsLayer {
+                        val d = i.toFloat()
+                        val x = interpolar(POSICIONES, d) * density
+                        val escala = interpolar(ESCALAS, d)
+                        if (colgar) {
+                            translationY = alturaCuerda(anchoPx / 2f + x) - 6f * density
+                            transformOrigin = TransformOrigin(0.5f, 0f)
+                        } else {
+                            translationY = 34f * density
+                        }
+                        translationX = x
+                        scaleX = escala
+                        scaleY = escala
+                        alpha = (1f - d * 0.16f).coerceIn(0.35f, 1f)
+                    },
+            ) { Adorno(app, deco, tema) }
+        }
+    }
+}
+
 @Composable
 private fun Adorno(app: AppEntrada, deco: ImageBitmap?, tema: TemaMes) {
     Box(Modifier.fillMaxSize()) {

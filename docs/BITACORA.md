@@ -160,3 +160,27 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - en Ajustes del simulador están las mismas opciones de agenda y noticias.
 5. Alexa (recordatorios, temporizadores, avisar la hora de salir) queda para la versión 2. Mientras tanto, Alexa ya hace eso por sí sola en la TV.
 6. `launcher-anual-mexico-0.4.0.apk` compiló, después de corregir un `\;` en un texto de Kotlin.
+
+## 03-dic-2026: Vista previa en Ajustes (0.4.1) e ideas para la versión 2
+
+1. El usuario revisó la 0.4.0: "ya se visualiza todo muy bien". Pidió que Ajustes muestre un ejemplo del cambio.
+2. Versión 0.4.1: Ajustes se divide en dos.
+   - **Izquierda:** las opciones.
+   - **Derecha:** "Así se verá", una pantalla chica con la misma pantalla de inicio en miniatura. Está quieta, no toma el foco del control y usa el fondo reducido para cuidar la memoria. Cambia en vivo al cambiar una opción.
+   - Un **marco amarillo** señala la parte que cambia con la opción donde está el control (letra, hora, clima, saludo, apps, agenda, noticias o toda la pantalla), con una frase que lo explica.
+3. Lo mismo se hizo en el simulador del monitor.
+4. Se guardaron en `docs/PLAN.md` las ideas para la versión 2: pantallas táctiles, asistente de voz, versiones por país y por gustos, avisos de YouTube y Spotify, escuchar en segundo plano y portarretrato.
+5. `launcher-anual-mexico-0.4.1.apk` compiló sin errores. Por pedido del usuario, no se sube a GitHub hasta que lo revise.
+
+## 03-dic-2026: Licencia nueva, README con capturas y comunidad (0.4.2)
+
+1. Por decisión del usuario, los derechos de autor son suyos (© 2026 pepecharly). El proyecto se puede usar libremente solo sin fines comerciales: estudio, uso personal y educación.
+   - Se cambió la licencia de MIT a **PolyForm Noncommercial 1.0.0** (`LICENSE`), con un resumen en español en `LICENCIA.md`.
+   - Las versiones hasta la 0.4.0 quedaron con MIT, que no se puede retirar de quien ya las tenga.
+   - `CONTRIBUTING.md`: quien aporte le da al autor permiso de usar su aportación, incluso en la versión 2 comercial.
+2. Versión 2 (en `docs/PLAN.md`): comercial, con tiendas y venta de plantillas y funciones. También se anotó que las cajas de texto de Ajustes no deben abrir el teclado solo con pasar el control.
+3. README nuevo, más atractivo, con capturas en `docs/capturas/`:
+   - las capturas salen del simulador en modo `?solo=1&demo=1`, con noticias de ejemplo y sin titulares reales;
+   - incluye una galería de los 12 meses.
+4. Textos para publicar en comunidades (Reddit, XDA, Facebook) en `privado/publicaciones.md`, que no se sube. El usuario los publica con sus cuentas.
+5. "Acerca de" en la app ahora dice "© 2026 pepecharly · Uso libre sin fines comerciales". Versión 0.4.2.

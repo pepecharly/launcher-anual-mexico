@@ -46,6 +46,8 @@
   .mes .decos { display:flex; gap:4px; background:#263353; border-radius:6px; padding:4px; }
   .mes .decos img { height:70px; }
   .titulo-mes { font-size:20px; }
+  body.solo header, body.solo #vista > :not(canvas) { display:none; }
+  body.solo main { padding:0; max-width:none; } body.solo canvas { border:0; border-radius:0; }
 </style>
 </head>
 <body>
@@ -495,6 +497,7 @@ const FUENTES_N = [["DOLAR", "Dólar"], ["EURO", "Euro"], ["IPC", "Bolsa (IPC)"]
 const REGIONES_N = [["MX", "México"], ["US", "Estados Unidos (español)"], ["ES", "España"], ["AR", "Argentina"], ["CO", "Colombia"], ["CL", "Chile"]];
 let TICKER = { indicadores: [], titulares: [] }, tickerPend = 0;
 function pedirTicker() { // igual que la app: se vuelve a leer al cambiar las opciones
+  if (tickerPend === -1) return; // modo demo
   clearTimeout(tickerPend);
   tickerPend = setTimeout(async () => {
     if (!SIM.noticias || !SIM.fuentesN.size) { TICKER = { indicadores: [], titulares: [] }; return; }
@@ -525,7 +528,7 @@ function opcionesAjustes() {
     [`Ubicación: ${lugar.nombre} (se cambia con «Buscar» arriba)`, () => $("#vCiudad")?.focus()],
     ["Agenda del día"],
     [`Mostrar agenda: ${{ ARRIBA: "arriba", ABAJO: "abajo", NO: "NO" }[SIM.agenda]}`, () => SIM.agenda = sig(["ARRIBA", "ABAJO", "NO"], SIM.agenda)],
-    ["Fechas fijas: pestaña «Agenda» del monitor · Google Calendar: se pega el enlace en la TV", () => irA("agenda")],
+    ["Fechas fijas: pestaña «Agenda» del monitor", () => irA("agenda")],
     ["Línea de noticias (abajo, discreta)"],
     [`Mostrar: ${siNo(SIM.noticias)}`, () => { SIM.noticias = !SIM.noticias; pedirTicker(); }],
     [`Región: ${REGIONES_N.find(r => r[0] === SIM.region)[1]}`, () => { SIM.region = sig(REGIONES_N.map(r => r[0]), SIM.region); pedirTicker(); }],
@@ -593,11 +596,18 @@ function sombraTexto(g) { g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowOffsetX = 2
 function sinSombra(g) { g.shadowColor = "transparent"; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0; }
 
 let ultimo = performance.now();
+// Miniatura de Ajustes: la pantalla de inicio se pinta aparte y se muestra reducida.
+const MINI = document.createElement("canvas"); MINI.width = W; MINI.height = H;
+let Z = {}; // dónde quedó cada parte (para el marco amarillo)
 function dibujar(ms) {
   const t = ms / 1000, dt = Math.min(0.1, (ms - ultimo) / 1000); ultimo = ms;
-  const g = lienzo.getContext("2d");
+  if (ui.pantalla === "ajustes") pintar(MINI.getContext("2d"), t, 0, true);
+  pintar(lienzo.getContext("2d"), t, dt, false);
+  requestAnimationFrame(dibujar);
+}
+function pintar(g, t, dt, mini) {
   const clave = $("#vPaquete").value, mes = +$("#vMes").value, tema = temaDe(clave, mes);
-  if (!tema) { requestAnimationFrame(dibujar); return; }
+  if (!tema) return;
   const d = ahoraVista(), mo = $("#vHora").value === "auto" ? momentoDe(d) : $("#vHora").value;
   const efectos = $("#vEfectos").value, clima = climaVista();
   const fuente = SIM.fuente === "sistema" ? '"Segoe UI"' : (SIM.fuente || tema.fuente || "lobster"), acento = tema.acento || "#fff";
@@ -610,11 +620,13 @@ function dibujar(ms) {
   const f = img(tema.fondos?.[mo]); if (f) g.drawImage(f, 0, 0, W, H);
   // 2) clima y partículas
   capaClima(g, t, clima, mo, tema, efectos);
-  if (ui.pantalla !== "inicio") { pantallaSecundaria(g, t, tema, fuente, acento, fz); requestAnimationFrame(dibujar); return; }
+  if (!mini && ui.pantalla !== "inicio") { pantallaSecundaria(g, t, tema, fuente, acento, fz); return; }
+  Z = { todo: [8, 8, W - 16, H - 16], apps: [0, 218 * DP, W, 250 * DP * SIM_TAM[SIM.apps]] };
   // 3) interfaz
   const px = 48 * DP, py = 22 * DP;
   sombraTexto(g); g.textBaseline = "top"; g.textAlign = "left";
   g.fillStyle = acento; g.font = `${fz(24)}px ${fuente}`; if (SIM.saludo) g.fillText(tema.saludo || "¡Hola!", px, py);
+  if (SIM.saludo) Z.saludo = [px - 10, py - 6, g.measureText(tema.saludo || "¡Hola!").width + 20, 34 * DP * L];
   g.fillStyle = "#fff"; g.font = `${fz(60)}px ${fuente}`; const hora = SIM.hora24 ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` : horaDoce(d);
   const yh = py + (SIM.saludo ? 34 * DP * L : 0); g.fillText(hora, px, yh);
   const wh = g.measureText(hora).width; sinSombra(g);
@@ -622,6 +634,9 @@ function dibujar(ms) {
   const dia = d.toLocaleDateString("es-MX", { weekday:"long" }), fecha = d.toLocaleDateString("es-MX", { day:"numeric", month:"long" });
   g.font = `${fz(22)}px ${fuente}`; g.fillStyle = acento; g.fillText(dia[0].toUpperCase() + dia.slice(1), px + wh + 34 * DP, yh + 16 * DP * L);
   g.fillStyle = "#fff"; g.fillText(fecha, px + wh + 34 * DP, yh + 44 * DP * L);
+  const wf = Math.max(g.measureText(dia).width, g.measureText(fecha).width);
+  Z.hora = [px - 10, yh - 4, wh + 34 * DP + wf + 20, 76 * DP * L];
+  Z.clima = [W - px - 330 * DP * L, py - 6, 330 * DP * L + 10, 90 * DP * L];
   g.textAlign = "right"; const xr = W - px;
   if (clima) {
     const grados = SIM.fahr ? `${Math.round(clima.temp * 9 / 5 + 32)}°F` : `${clima.temp}°C`;
@@ -636,6 +651,7 @@ function dibujar(ms) {
     g.font = `${fz(15)}px "Segoe UI Emoji", "Segoe UI"`; const w1 = g.measureText(msg).width;
     g.font = `${fz(11)}px "Segoe UI"`; const w2 = g.measureText(extra).width;
     const w = w1 + w2 + 41 * DP, h = 28 * DP * L, x = centrado ? xc - w / 2 : xc;
+    Z.agenda = [x - 6, yc - 6, w + 12, h + 12];
     sinSombra(g); g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.roundRect(x, yc, w, h, h / 2); g.fill();
     g.fillStyle = acento; g.fillRect(x + 14 * DP, yc + h / 2 - 8 * DP * L, 3 * DP, 16 * DP * L);
     g.textBaseline = "middle"; g.textAlign = "left"; sombraTexto(g);
@@ -647,6 +663,7 @@ function dibujar(ms) {
   if (SIM.agenda === "ARRIBA") letrero(px, yh + 84 * DP * L, false);
   // título de la app enfocada
   g.textAlign = "center"; g.fillStyle = acento; g.font = `${fz(34)}px ${fuente}`; g.fillText(appsCarrusel()[ui.indice] || "", W / 2, 159 * DP);
+  const wn = g.measureText(appsCarrusel()[ui.indice] || "").width; Z.nombre = [W / 2 - wn / 2 - 14, 155 * DP, wn + 28, 46 * DP * L];
   g.font = `${fz(13)}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${tema.titulo} · OK para abrir`, W / 2, 203 * DP);
   sinSombra(g);
   carrusel(g, t, tema, efectos);
@@ -665,6 +682,7 @@ function dibujar(ms) {
   });
   // línea de noticias: indicadores fijos y un titular que cambia cada 9 s
   if (conLinea) {
+    Z.noticias = [6, H - 28 * DP, W - 12, 24 * DP];
     const yl = H - 16 * DP, gr = g.createLinearGradient(0, 0, W, 0);
     gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.2, "rgba(0,0,0,0.33)"); gr.addColorStop(0.8, "rgba(0,0,0,0.33)"); gr.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = gr; g.fillRect(0, yl - 10 * DP * L, W, 20 * DP * L);
@@ -685,7 +703,53 @@ function dibujar(ms) {
   if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.75)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
     g.fillStyle = "#fff"; g.font = "40px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ui.msg, W / 2, H / 2); }
   g.textBaseline = "top"; g.textAlign = "left";
-  requestAnimationFrame(dibujar);
+  if (mini) marcarZona(g);
+}
+
+// ---- qué parte cambia con cada opción de Ajustes (igual que zonaDe() en la app)
+function zonaSim(t) {
+  if (!t) return "";
+  if (t.startsWith("Tamaño de letra")) return "letra";
+  if (t.startsWith("Tipo de letra")) return "fuente";
+  if (t.startsWith("Hora:") && t.includes("horas")) return "hora";
+  if (/^(Temperatura|Viento y nubes|Ubicación)/.test(t)) return "clima";
+  if (t.startsWith("Saludo")) return "saludo";
+  if (/^(Mostrar agenda|Fechas fijas)/.test(t)) return "agenda";
+  if (/^(Mostrar:|Región)/.test(t) || (/^[✓✕] /.test(t) && FUENTES_N.some(f => t.slice(2).startsWith(f[1])))) return "noticias";
+  if (/^(Tamaño de apps|Orden|Ocultar)/.test(t)) return "apps";
+  if (/^(Efectos|Mes, hora)/.test(t)) return "todo";
+  return "";
+}
+const DESCRIPCION_SIM = {
+  "": "Mueva el control por las opciones: aquí verá cómo queda la pantalla de inicio.",
+  letra: "Tamaño de letra: cambia la hora, la fecha, el saludo, el clima y el nombre de la app.",
+  fuente: "Tipo de letra: se usa en el saludo, la hora, la fecha y el nombre de la app.",
+  hora: "Formato de la hora: 12 horas (7:30 PM) o 24 horas (19:30).",
+  clima: "Clima: temperatura, ciudad, viento y nubes (arriba a la derecha).",
+  saludo: "El saludo del mes, arriba de la hora.",
+  apps: "Carrusel de apps: tamaño, orden y cuáles aparecen.",
+  agenda: "Letrero de la agenda: actividades de hoy y mañana.",
+  noticias: "Línea de noticias: dólar, euro, IPC y titulares, hasta abajo.",
+  todo: "Cambia toda la pantalla: tema, mes, hora del día, clima o efectos.",
+};
+function zonaActual() { const ops = opcionesAjustes(); return ui.sel >= 0 && ops[ui.sel] ? zonaSim(ops[ui.sel][0]) : ""; }
+function marcarZona(g) {
+  const k = zonaActual();
+  const rects = { letra: [Z.saludo, Z.hora, Z.clima, Z.nombre], fuente: [Z.saludo, Z.hora, Z.nombre], hora: [Z.hora], clima: [Z.clima],
+    saludo: [Z.saludo], apps: [Z.apps], agenda: [Z.agenda], noticias: [Z.noticias], todo: [Z.todo] }[k] || [];
+  sinSombra(g);
+  rects.filter(Boolean).forEach(([x, y, w, h]) => {
+    g.fillStyle = "rgba(255,213,79,0.18)"; g.beginPath(); g.roundRect(x, y, w, h, 24); g.fill();
+    g.strokeStyle = "#FFD54F"; g.lineWidth = 12; g.stroke();
+  });
+}
+function textoEnLineas(g, texto, x, y, ancho, alto) {
+  let linea = "";
+  for (const p of texto.split(" ")) {
+    if (g.measureText(linea + p).width > ancho && linea) { g.fillText(linea, x, y); y += alto; linea = ""; }
+    linea += p + " ";
+  }
+  g.fillText(linea, x, y); return y + alto;
 }
 
 // Botón redondo como BotonTexto de la app. Devuelve el ancho.
@@ -734,6 +798,24 @@ function pantallaSecundaria(g, t, tema, fuente, acento, fz) {
       }
       y += alturas[i];
     });
+    // encabezado fijo: la lista se desliza por debajo
+    g.fillStyle = "#0B1D3A"; g.fillRect(0, 0, W, 92 * DP);
+    g.textBaseline = "top"; g.textAlign = "left"; g.fillStyle = "#fff"; g.font = `bold ${fz(36)}px "Segoe UI"`;
+    g.fillText(ajustes ? "Ajustes" : "Entradas", px2, 32 * DP);
+    if (!ajustes) botonSim(g, "← Volver", W - px2 - 150 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz);
+    else { g.font = `bold ${fz(36)}px "Segoe UI"`; botonSim(g, "← Volver", px2 + g.measureText("Ajustes").width + 30 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz); }
+    if (ajustes) { // pantalla chica con el resultado, a la derecha (como en la app)
+      const mw = 400 * DP, mh = mw * H / W, mx = W - 40 * DP - mw, my = 96 * DP;
+      g.fillStyle = "#0B1D3A"; g.fillRect(mx - 20 * DP, 0, W - mx + 20 * DP, H);
+      g.fillStyle = "#fff"; g.font = `bold ${fz(20)}px "Segoe UI"`; g.textBaseline = "top"; g.textAlign = "left";
+      g.fillText("Así se verá", mx, my - 34 * DP);
+      g.save(); g.beginPath(); g.roundRect(mx, my, mw, mh, 20); g.clip(); g.drawImage(MINI, mx, my, mw, mh); g.restore();
+      g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 2; g.beginPath(); g.roundRect(mx, my, mw, mh, 20); g.stroke();
+      const k = zonaActual();
+      g.fillStyle = "rgba(255,255,255,0.85)"; g.font = `${fz(15)}px "Segoe UI"`;
+      const yd = textoEnLineas(g, DESCRIPCION_SIM[k], mx, my + mh + 16 * DP, mw, 22 * DP * (fz(1) / DP));
+      if (k && k !== "todo") { g.fillStyle = "#FFD54F"; g.font = `${fz(13)}px "Segoe UI"`; g.fillText("El marco amarillo señala lo que cambia.", mx, yd + 6 * DP); }
+    }
     g.fillStyle = "#0B1D3A"; g.fillRect(0, H - 56 * DP, W, 56 * DP); // franja fija para la ayuda
     g.fillStyle = "rgba(255,255,255,0.6)"; g.font = `${fz(14)}px "Segoe UI"`; g.textBaseline = "bottom";
     g.fillText(ajustes ? "↑ ↓ para moverse · Enter cambia la opción · Esc o Retroceso = Volver" :
@@ -1138,8 +1220,14 @@ $("#eReemplazar").onclick = () => guardarEditor(true);
   if (q.get("efectos")) $("#vEfectos").value = q.get("efectos");
   if (q.get("paquete")) $("#vPaquete").value = q.get("paquete");
   if (q.get("agenda")) SIM.agenda = q.get("agenda").toUpperCase();
-  cargarAgenda(); pedirTicker();
-  if (q.get("pantalla")) { ui.pantalla = q.get("pantalla"); ui.sel = ui.pantalla === "ajustes" ? 1 : 0; lienzo.focus(); }
+  if (q.get("solo")) document.body.classList.add("solo"); // para capturas del README
+  cargarAgenda();
+  if (q.get("demo")) { // datos de ejemplo fijos para capturas públicas (sin titulares reales)
+    SIM.noticias = true; clearTimeout(tickerPend); tickerPend = -1;
+    TICKER = { indicadores: ["Dólar $19.65", "Euro $21.28", "IPC 71,624 ▲0.42%"],
+      titulares: ["Aquí aparecen los titulares de Google Noticias de su país, de su zona y de deportes"] };
+  } else pedirTicker();
+  if (q.get("pantalla")) { ui.pantalla = q.get("pantalla"); ui.sel = ui.pantalla === "ajustes" ? 1 : 0; lienzo.focus(); if (q.get("sel")) ui.sel = +q.get("sel"); }
   if (q.get("tamano")) SIM.letra = SIM.apps = q.get("tamano").toUpperCase();
   $("#vNub").oninput();
   const h = location.hash.slice(1); if (h && document.querySelector(`nav button[data-p="${h}"]`)) irA(h);

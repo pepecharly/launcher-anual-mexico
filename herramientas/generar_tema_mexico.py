@@ -1,6 +1,6 @@
 """Genera el paquete de tema "México" (temas/mexico) y el paquete de práctica (temas/practica).
 
-Todo se dibuja con código: no hay fotos ni personajes con derechos de autor (licencia MIT).
+Todo se dibuja con código: no hay fotos ni personajes con derechos de autor (© 2026 pepecharly, PolyForm Noncommercial 1.0.0).
   - fondos/MM-dia.jpg, MM-tarde.jpg, MM-noche.jpg   1920×1080 por mes. Sin sol, luna ni nubes:
     esos los dibuja la app encima, según la hora y el clima real.
   - deco/MM-N.png    adorno de cada app (esfera, regalo, corazón…) con una "ventana" donde va el ícono.
@@ -681,7 +681,7 @@ def main():
     (DESTINO / "deco").mkdir()
     ficha = {
         "nombre": "México",
-        "descripcion": "Tema por omisión: 12 temas mexicanos dibujados con código. Licencia MIT.",
+        "descripcion": "Tema por omisión: 12 temas mexicanos dibujados con código. © 2026 pepecharly, uso sin fines comerciales.",
         "privado": False,
         "version": 1,
         "meses": {},

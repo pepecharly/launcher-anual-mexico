@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -25,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,6 +138,14 @@ fun RaizLauncher(
             onRecargarAgenda = onRecargarAgenda,
             onRecargarNoticias = onRecargarNoticias,
             onVolver = { onCambiarPantalla(Pantalla.INICIO) },
+            vistaPrevia = { resalto ->
+                PantallaInicio(
+                    apps = enCarrusel, clima = clima, ciudad = ajustes.ciudad, ahora = ahora, tema = tema, momento = momento,
+                    efectos = ajustes.efectos, activo = false, ajustes = ajustes, agenda = agenda,
+                    noticias = if (ajustes.noticias) noticias else DatosNoticias(), onAbrirApp = {},
+                    onAjustes = {}, onTodas = {}, onEntradas = {}, vistaPrevia = true, resaltar = resalto,
+                )
+            },
         )
     } }
 }
@@ -152,9 +162,11 @@ private fun PantallaAjustes(
     onRecargarAgenda: () -> Unit,
     onRecargarNoticias: () -> Unit,
     onVolver: () -> Unit,
+    vistaPrevia: @Composable (String) -> Unit,
 ) {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
+    var resalto by remember { mutableStateOf("") }
     var texto by remember { mutableStateOf("") }
     var resultados by remember { mutableStateOf<List<Lugar>>(emptyList()) }
     var buscando by remember { mutableStateOf(false) }
@@ -188,8 +200,11 @@ private fun PantallaAjustes(
         }
     }
 
+    CompositionLocalProvider(LocalAlEnfocar provides { resalto = zonaDe(it) }) {
     Box(Modifier.fillMaxSize().background(Color(0xFF0B1D3A))) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 64.dp, vertical = 32.dp)) {
+      Row(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 24.dp)) {
+        // Izquierda: las opciones. Derecha: pantalla chica que muestra el resultado.
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(end = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Ajustes", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
@@ -254,7 +269,7 @@ private fun PantallaAjustes(
             }
 
             Seccion("Clima: ${ajustes.ciudad}")
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 BasicTextField(
                     value = texto,
                     onValueChange = { texto = it },
@@ -264,7 +279,7 @@ private fun PantallaAjustes(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { buscar() }),
                     modifier = Modifier
-                        .width(480.dp)
+                        .width(320.dp)
                         .onFocusChanged { campoEnfocado = it.isFocused }
                         .border(if (campoEnfocado) 3.dp else 1.dp, Color.White.copy(alpha = if (campoEnfocado) 1f else 0.5f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -290,7 +305,7 @@ private fun PantallaAjustes(
                 })
                 BotonTexto("Leer la agenda otra vez", { onRecargarAgenda(); avisoAgenda = "Leyendo la agenda…" })
             }
-            CampoTexto(calendario, { calendario = it }, "Pegue aquí el enlace iCal de Google Calendar", 760.dp)
+            CampoTexto(calendario, { calendario = it }, "Pegue aquí el enlace iCal de Google Calendar", 440.dp)
             Fila {
                 BotonTexto("Guardar enlace", {
                     ajustes.cambiarCalendarioUrl(calendario); onRecargarAgenda()
@@ -316,8 +331,8 @@ private fun PantallaAjustes(
                     }
                 }
                 Nota("Zona de \"Noticias de mi zona\": ${ajustes.zonaNoticias.ifBlank { "${ajustes.ciudad} (la del clima)" }}")
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CampoTexto(zona, { zona = it }, "Otra zona (vacío = la del clima)", 480.dp)
+                FlowRow(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CampoTexto(zona, { zona = it }, "Otra zona (vacío = la del clima)", 300.dp)
                     Spacer(Modifier.width(16.dp))
                     BotonTexto("Guardar zona", { ajustes.cambiarZonaNoticias(zona); onRecargarNoticias() })
                 }
@@ -364,11 +379,54 @@ private fun PantallaAjustes(
             }
 
             Seccion("Acerca de")
-            Nota("Launcher Anual México $version · github.com/pepecharly/launcher-anual-mexico · Licencia MIT")
+            Nota("Launcher Anual México $version · github.com/pepecharly/launcher-anual-mexico · © 2026 pepecharly · Uso libre sin fines comerciales")
             Spacer(Modifier.height(24.dp))
         }
+        Column(Modifier.width(400.dp)) {
+            Text("Así se verá", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Miniatura(400.dp) { vistaPrevia(resalto) }
+            Spacer(Modifier.height(10.dp))
+            Text(DESCRIPCION[resalto] ?: DESCRIPCION.getValue(""), color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
+            if (resalto.isNotEmpty() && resalto != "todo") {
+                Text("El marco amarillo señala lo que cambia.", color = Color(0xFFFFD54F), fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+      }
+    }
     }
 }
+
+/** Qué parte de la pantalla cambia con cada botón de Ajustes (según su texto). */
+private fun zonaDe(t: String): String = when {
+    t.startsWith("Tamaño de letra") -> "letra"
+    t.startsWith("Tipo de letra") -> "fuente"
+    t.startsWith("Hora:") && t.contains("horas") -> "hora"
+    t.startsWith("Temperatura") || t.startsWith("Viento y nubes") || t.startsWith("Actualizar clima") ||
+        t.startsWith("Buscar") || t.contains(" · ") -> "clima"
+    t.startsWith("Saludo") -> "saludo"
+    t.startsWith("Mostrar agenda") || t.startsWith("Leer la agenda") || t.startsWith("Guardar enlace") -> "agenda"
+    t.startsWith("Mostrar:") || t.startsWith("Región") || t.startsWith("Guardar zona") -> "noticias"
+    (t.startsWith("✓ ") || t.startsWith("✕ ")) && Fuente.entries.any { t.endsWith(it.texto) } -> "noticias"
+    t.startsWith("Tamaño de apps") || t.startsWith("Orden") || t.startsWith("Ocultar") || t.startsWith("Reiniciar") ||
+        t.startsWith("✓ ") || t.startsWith("✕ ") -> "apps"
+    t.startsWith("Efectos") || t.startsWith("Tema:") || t.startsWith("Mes:") || t.startsWith("Hora:") || t.startsWith("Clima:") -> "todo"
+    else -> ""
+}
+
+private val DESCRIPCION = mapOf(
+    "" to "Mueva el control por las opciones: aquí verá cómo queda la pantalla de inicio.",
+    "letra" to "Tamaño de letra: cambia la hora, la fecha, el saludo, el clima y el nombre de la app.",
+    "fuente" to "Tipo de letra: se usa en el saludo, la hora, la fecha y el nombre de la app.",
+    "hora" to "Formato de la hora: 12 horas (7:30 PM) o 24 horas (19:30).",
+    "clima" to "Clima: temperatura, ciudad, viento y nubes (arriba a la derecha).",
+    "saludo" to "El saludo del mes, arriba de la hora.",
+    "apps" to "Carrusel de apps: tamaño, orden y cuáles aparecen.",
+    "agenda" to "Letrero de la agenda: actividades de hoy y mañana.",
+    "noticias" to "Línea de noticias: dólar, euro, IPC y titulares, hasta abajo.",
+    "todo" to "Cambia toda la pantalla: tema, mes, hora del día, clima o efectos.",
+)
 
 /** Entradas de la TV (HDMI…): cambia directo, sin pasar por el inicio de Amazon y sin pausar nada. */
 @Composable

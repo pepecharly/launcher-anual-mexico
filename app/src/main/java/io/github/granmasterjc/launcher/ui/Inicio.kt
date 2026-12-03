@@ -3,6 +3,11 @@ package io.github.granmasterjc.launcher.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -86,6 +92,10 @@ fun PantallaInicio(
     onAjustes: () -> Unit,
     onTodas: () -> Unit,
     onEntradas: () -> Unit,
+    /** true = miniatura de Ajustes: sin animación, sin foco y con el fondo reducido. */
+    vistaPrevia: Boolean = false,
+    /** Parte que se marca en la miniatura: "letra", "hora", "clima", "saludo", "apps", "agenda", "noticias", "todo". */
+    resaltar: String = "",
 ) {
     val context = LocalContext.current
     val fuente = remember(tema.fuente) { familia(tema.fuente) }
@@ -93,7 +103,7 @@ fun PantallaInicio(
     var indice by rememberSaveable { mutableIntStateOf(0) }
     if (indice > apps.lastIndex && apps.isNotEmpty()) indice = apps.lastIndex
     val focoCarrusel = remember { FocusRequester() }
-    val tiempo = rememberReloj(activo, fpsDe(efectos))
+    val tiempo = if (vistaPrevia) remember { mutableFloatStateOf(12f) } else rememberReloj(activo, fpsDe(efectos))
 
     // Adornos del mes (unos 600 KB cada uno en memoria; solo los del mes actual).
     var decos by remember { mutableStateOf<List<ImageBitmap>>(emptyList()) }
@@ -103,17 +113,18 @@ fun PantallaInicio(
         }
     }
     LaunchedEffect(apps.isNotEmpty()) {
-        if (apps.isNotEmpty()) runCatching { focoCarrusel.requestFocus() }
+        if (apps.isNotEmpty() && !vistaPrevia) runCatching { focoCarrusel.requestFocus() }
     }
+    val marca = { clave: String -> Modifier.marcar(resaltar == clave || (clave == "letra" && resaltar == "fuente")) }
 
-    Box(Modifier.fillMaxSize()) {
-        FondoTema(tema.fondo(momento), efectos)
+    Box(Modifier.fillMaxSize().then(marca("todo"))) {
+        FondoTema(tema.fondo(momento), if (vistaPrevia) Efectos.RENDIMIENTO else efectos)
         CapaClima(clima, momento, tema, efectos, tiempo)
 
         val conLinea = ajustes.noticias && (noticias.indicadores.isNotEmpty() || noticias.titulares.isNotEmpty())
         Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 22.dp, bottom = if (conLinea) 4.dp else 22.dp)) {
-            BarraSuperior(tema, fuente, acento, clima, ciudad, ahora, ajustes)
-            if (ajustes.agendaLugar == "ARRIBA") LetreroAgenda(agenda, acento, activo, Modifier.padding(top = 8.dp))
+            BarraSuperior(tema, fuente, acento, clima, ciudad, ahora, ajustes, resaltar)
+            if (ajustes.agendaLugar == "ARRIBA") LetreroAgenda(agenda, acento, activo, Modifier.padding(top = 8.dp).then(marca("agenda")))
             Spacer(Modifier.weight(1f))
             // Nombre de la app enfocada, con la letra del mes.
             val enfocada = apps.getOrNull(indice)
@@ -121,7 +132,7 @@ fun PantallaInicio(
                 enfocada?.nombre ?: "",
                 style = TextStyle(fontFamily = fuente, fontSize = 34.sp, color = acento, shadow = SOMBRA),
                 textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().then(marca("letra")),
             )
             Text(
                 "${tema.titulo} · OK para abrir",
@@ -129,7 +140,8 @@ fun PantallaInicio(
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
             EscalaTodo(ajustes.tamanoApps.factor) {
-                Carrusel(
+                if (vistaPrevia) CarruselEstatico(apps, tema, decos, marca("apps"))
+                else Carrusel(
                     apps = apps, indice = indice, onIndice = { indice = it }, tema = tema, decos = decos,
                     tiempo = tiempo, efectos = efectos, focusRequester = focoCarrusel,
                     onAbrir = onAbrirApp,
@@ -137,15 +149,19 @@ fun PantallaInicio(
             }
             if (ajustes.agendaLugar == "ABAJO") {
                 Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
-                    LetreroAgenda(agenda, acento, activo)
+                    LetreroAgenda(agenda, acento, activo, marca("agenda"))
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
-                BotonTexto("▦  Todas las apps", onTodas, acento = acento)
-                BotonTexto("⚙  Ajustes", onAjustes, acento = acento)
-                BotonTexto("⎆  Entradas", onEntradas, acento = acento)
+                if (vistaPrevia) {
+                    listOf("▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas").forEach { BotonFalso(it) }
+                } else {
+                    BotonTexto("▦  Todas las apps", onTodas, acento = acento)
+                    BotonTexto("⚙  Ajustes", onAjustes, acento = acento)
+                    BotonTexto("⎆  Entradas", onEntradas, acento = acento)
+                }
             }
-            if (conLinea) LineaNoticias(noticias, activo, Modifier.padding(top = 10.dp))
+            if (conLinea) LineaNoticias(noticias, activo, Modifier.padding(top = 10.dp).then(marca("noticias")))
         }
     }
 }
@@ -154,14 +170,17 @@ fun PantallaInicio(
 private fun BarraSuperior(
     tema: TemaMes, fuente: FontFamily, acento: Color, clima: Clima?, ciudad: String, ahora: LocalDateTime,
     ajustes: Ajustes,
+    resaltar: String = "",
 ) {
+    val letra = resaltar == "letra" || resaltar == "fuente"
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Column {
+        Column(Modifier.marcar(letra)) {
             if (ajustes.mostrarSaludo) {
                 Text(tema.saludo.ifBlank { saludoHora(ahora) },
-                    style = TextStyle(fontFamily = fuente, fontSize = 24.sp, color = acento, shadow = SOMBRA))
+                    style = TextStyle(fontFamily = fuente, fontSize = 24.sp, color = acento, shadow = SOMBRA),
+                    modifier = Modifier.marcar(resaltar == "saludo"))
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.marcar(resaltar == "hora")) {
                 Text(if (ajustes.hora24) horaVeinticuatro(ahora) else horaDoce(ahora), style = TextStyle(fontFamily = fuente, fontSize = 60.sp, color = Color.White, shadow = SOMBRA))
                 Box(Modifier.padding(horizontal = 16.dp).width(2.dp).height(52.dp).background(acento.copy(alpha = 0.8f)))
                 Column {
@@ -173,7 +192,7 @@ private fun BarraSuperior(
             }
         }
         Spacer(Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = Alignment.End, modifier = Modifier.marcar(resaltar == "clima" || letra)) {
             if (clima != null) {
                 val grados = if (ajustes.fahrenheit) "${Math.round(clima.temperatura * 9 / 5.0 + 32)}°F" else "${clima.temperatura}°C"
                 Text("${clima.emoji} $grados", style = TextStyle(fontSize = 32.sp, color = Color.White, shadow = SOMBRA))
@@ -270,11 +289,35 @@ private fun TarjetaApp(app: AppEntrada, onClick: () -> Unit, modifier: Modifier 
     }
 }
 
+/** Marco amarillo que señala en la miniatura qué parte cambia con la opción elegida. */
+fun Modifier.marcar(si: Boolean): Modifier = if (!si) this else drawWithContent {
+    drawContent()
+    val r = CornerRadius(12.dp.toPx())
+    drawRoundRect(Color(0x33FFD54F), cornerRadius = r)
+    drawRoundRect(Color(0xFFFFD54F), cornerRadius = r, style = Stroke(5.dp.toPx()))
+}
+
+/** Botón que solo se ve (para la miniatura): no recibe el foco del control. */
+@Composable
+private fun BotonFalso(texto: String) {
+    Text(
+        texto, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .background(Color(0x55000000), RoundedCornerShape(50))
+            .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .padding(horizontal = 20.dp, vertical = 9.dp),
+    )
+}
+
+/** Ajustes lo usa para saber sobre qué botón está el control (y marcarlo en la miniatura). */
+val LocalAlEnfocar = staticCompositionLocalOf<(String) -> Unit> { {} }
+
 @Composable
 fun BotonTexto(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, acento: Color = Color.White) {
+    val alEnfocar = LocalAlEnfocar.current
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { if (it.isFocused) alEnfocar(texto) },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color(0x55000000),

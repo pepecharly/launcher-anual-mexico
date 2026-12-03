@@ -84,7 +84,7 @@ La velocidad de las nubes depende del **viento real** (km/h): con viento fuerte 
 
 ## Tema México
 
-Se genera con `python herramientas/generar_tema_mexico.py` (requiere Pillow). Todo está dibujado con código, con licencia MIT.
+Se genera con `python herramientas/generar_tema_mexico.py` (requiere Pillow). Todo está dibujado con código (© 2026 pepecharly, uso sin fines comerciales: ver `LICENCIA.md`).
 
 | Mes | Tema | Adorno de las apps | Partículas | Al abrir |
 |---|---|---|---|---|
