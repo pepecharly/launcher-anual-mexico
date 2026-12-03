@@ -184,3 +184,32 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - incluye una galería de los 12 meses.
 4. Textos para publicar en comunidades (Reddit, XDA, Facebook) en `privado/publicaciones.md`, que no se sube. El usuario los publica con sus cuentas.
 5. "Acerca de" en la app ahora dice "© 2026 pepecharly · Uso libre sin fines comerciales". Versión 0.4.2.
+
+## 03-dic-2026: Entradas que sí cambian de HDMI, conexiones y botón TV (0.5.0)
+
+1. **Error en la TV real (reporte del proyecto WiFi):** elegir HDMI 1 abría TV en vivo de Amazon. Esa app no sabe abrir entradas HDMI, ponía el último canal de antena y pedía el PIN de Prime Video.
+   - El reproductor de entradas de Amazon exige un permiso que solo tienen las apps de Amazon.
+   - Arreglo, en este orden:
+     1. **mostrar el HDMI dentro del launcher** con un `TvView` (`ReproductorEntrada`);
+     2. si la TV no lo permite, el **servicio de accesibilidad** abre el inicio de Amazon y aprieta la entrada;
+     3. si tampoco, un aviso para usar el botón de entradas del control.
+   - Ya nunca se manda una entrada HDMI a TV en vivo. La forma de cambiar se puede elegir en la pantalla de Entradas.
+2. **Entradas y conexiones:**
+   - HDMI (incluidos los aparatos HDMI-CEC, como la PlayStation) y antena/cable, con su estado (conectado, en espera o sin conectar) y un nombre propio ("HDMI 1 · PlayStation", "Cable · izzi");
+   - Wi-Fi (red, banda, velocidad de enlace, señal) y cable de red;
+   - prueba de velocidad de internet;
+   - salidas y entradas de audio;
+   - memoria USB portátil, que se abre con VLC, Kodi o X-plore si están instalados.
+3. **Botón "☼ TV" (Propiedades de la TV):** volumen, y accesos a las pantallas de imagen, sonido, red y Bluetooth de la TV. El brillo no se puede cambiar desde una app.
+4. Las cajas de texto ya no abren el teclado al pasar por ellas: solo al presionar OK.
+5. Otros arreglos del reporte:
+   - al bajar desde el carrusel, el foco cae en "Todas las apps";
+   - los avisos `PACKAGE_CHANGED` de apps internas de Amazon ya no recargan la lista de apps.
+6. **Firma oficial:**
+   - el APK se firma con la llave del autor, que está en `privado/firma/` y nunca se sube;
+   - quien compile sin esa llave usa la de prueba;
+   - para pasar de la 0.4.x a la 0.5.0 hay que desinstalar antes: se pierden los ajustes.
+7. GitHub:
+   - instalador del monitor (`instalar-monitor.bat` y `instalar-monitor.sh`);
+   - aviso de "versión de prueba, bajo su responsabilidad";
+   - las mejoras de la comunidad entran como módulos, y la versión 1 se conserva en `v1.0.0` y en la rama `version-1`.

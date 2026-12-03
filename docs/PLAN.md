@@ -32,7 +32,9 @@
    - firma de lanzamiento, ficha de la tienda (ícono, banner, capturas, descripción) y política de privacidad;
    - Amazon suele rechazar apps que reemplazan su inicio, y el servicio de accesibilidad requiere una declaración especial en Google Play. Puede hacer falta una versión de tienda sin el servicio de Inicio.
 9. **Logo y derechos de autor:** logo propio para el ícono y el banner de TV, y "© 2026 pepecharly" en Acerca de, en el README y en la ficha de la tienda.
-10. **Cajas de texto de Ajustes** (clima, agenda del día y línea de noticias): hoy el teclado se abre con solo pasar el control por encima, y hay que salir de él para seguir bajando. Deben abrir el teclado solo al presionar OK.
+10. ~~Cajas de texto de Ajustes: el teclado se abría con solo pasar el control.~~ **Hecho en 0.5.0:** se abre solo al presionar OK.
+    - Entradas: reproductor propio para la USB (fotos, videos y música) sin depender de VLC; mini-vista del HDMI en la pantalla de Entradas.
+    - Propiedades de la TV: control directo de brillo y modo de imagen, si Amazon o el fabricante abren una forma de hacerlo.
 11. **Modelo comercial:**
     - la versión 2 tendrá derechos para publicarse en las tiendas y que cualquier dispositivo la descargue;
     - si es posible, venta de plantillas y de funciones (recordatorios, noticias, etc.);

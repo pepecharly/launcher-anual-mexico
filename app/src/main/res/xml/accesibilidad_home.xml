@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo escucha cambios de ventana del inicio de Amazon: casi no gasta recursos. -->
+<!-- Solo escucha cambios de ventana del inicio de Amazon: casi no gasta recursos.
+     Lee el contenido de esa pantalla solo para apretar una entrada HDMI cuando usted la elige en el launcher. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
-    android:canRetrieveWindowContent="false"
+    android:canRetrieveWindowContent="true"
     android:description="@string/servicio_descripcion"
     android:notificationTimeout="0"
     android:packageNames="com.amazon.tv.launcher" />

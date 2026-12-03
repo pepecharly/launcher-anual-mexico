@@ -10,6 +10,20 @@
 3. **Hacer un tema:** vea [`docs/TEMAS.md`](docs/TEMAS.md). Los temas deben ser originales o de uso libre, nunca con personajes o imágenes con derechos de autor.
 4. **Enviar código:** haga un *fork*, una rama y un *pull request*. Compile con `./build.sh` (solo necesita Docker).
 
+## Mejoras como módulos
+
+La **versión 1 se conserva intacta**: queda fija en la etiqueta `v1.0.0` y en la rama protegida `version-1`, que solo cambia el autor (arreglos). Las mejoras entran a `main` como **módulos** que no rompen lo que ya funciona:
+
+1. **Temas:** una carpeta nueva en `temas/<nombre>/` con su `paquete.json` y sus imágenes ([`docs/TEMAS.md`](docs/TEMAS.md)). No se toca código.
+2. **Funciones nuevas** (un letrero, una fuente de datos, una pantalla):
+   - su código va en su propia carpeta: `app/src/main/java/io/github/granmasterjc/launcher/modulos/<nombre>/`;
+   - se enciende con un ajuste propio que viene **apagado** por omisión;
+   - solo agrega una línea donde se conecta (un botón en Ajustes, un renglón en la pantalla). No reescribe pantallas existentes;
+   - no agrega bibliotecas pesadas: la TV de prueba tiene 2 GB de RAM.
+3. **Arreglos** a la versión 1: abra un *issue* primero. Si se acepta, el autor lo pasa también a `version-1`.
+
+Cada *pull request* debe compilar con `./build.sh` y explicar cómo probarlo, de preferencia con el simulador del monitor.
+
 ## Reglas del código
 
 - Kotlin y Jetpack Compose for TV, con las menos bibliotecas posibles: la TV de prueba tiene 2 GB de RAM.

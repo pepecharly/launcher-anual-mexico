@@ -53,8 +53,19 @@ class MainActivity : ComponentActivity() {
     /** Recarga la lista cuando se instala o desinstala una app. */
     private val receptorPaquetes = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            Log.i(TAG, "Cambio de apps: ${intent.action} ${intent.data?.schemeSpecificPart}")
-            cargarApps(espera = 2_000L)
+            val paquete = intent.data?.schemeSpecificPart.orEmpty()
+            // Fire TV avisa PACKAGE_CHANGED de apps internas (com.amazon.tv.quicksettings) cada pocos segundos.
+            // Si esa app no se abre desde el launcher y no está en la lista, no hay nada que recargar.
+            if (intent.action == Intent.ACTION_PACKAGE_CHANGED && apps.none { it.paquete == paquete } &&
+                packageManager.getLeanbackLaunchIntentForPackage(paquete) == null &&
+                packageManager.getLaunchIntentForPackage(paquete) == null
+            ) {
+                Log.d(TAG, "Cambio ignorado (no es una app del launcher): $paquete")
+                return
+            }
+            Log.i(TAG, "Cambio de apps: ${intent.action} $paquete")
+            // Varios avisos seguidos se juntan en una sola recarga.
+            cargarApps(espera = 4_000L)
         }
     }
 

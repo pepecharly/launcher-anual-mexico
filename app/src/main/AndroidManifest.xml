@@ -4,6 +4,11 @@
     <!-- internalOnly: la TV tiene una USB lenta adoptada; instalar ahí la ha colgado. -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Entradas y conexiones: estado de la red (Wi-Fi y cable). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Solo para mostrar el NOMBRE de la Wi-Fi (Android 9 lo exige). Se pide al apretar el botón; nunca se usa la ubicación. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
@@ -22,6 +27,15 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
         </intent>
+        <!-- Reproductores para la USB y pantallas de ajustes de la TV. -->
+        <package android:name="org.videolan.vlc" />
+        <package android:name="org.xbmc.kodi" />
+        <package android:name="com.lonelycatgames.Xplore" />
+        <package android:name="com.amazon.tv.livetv" />
+        <package android:name="com.amazon.tv.settings.v2" />
+        <package android:name="com.amazon.tv.settings.mediatek" />
+        <package android:name="com.amazon.tv.settings" />
+        <package android:name="com.amazon.tv.quicksettings.ui" />
     </queries>
 
     <application
@@ -52,6 +66,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Muestra una entrada HDMI a pantalla completa (TvView), sin pasar por TV en vivo de Amazon. -->
+        <activity
+            android:name=".ReproductorEntrada"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:resizeableActivity="false"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode|density" />
 
         <!-- Fire TV: detecta el inicio de Amazon y abre este launcher. -->
         <service

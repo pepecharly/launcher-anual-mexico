@@ -157,6 +157,24 @@ class Ajustes(context: Context) {
         private set
     fun cambiarZonaNoticias(v: String) { zonaNoticias = v.trim(); prefs.edit().putString("zona_noticias", zonaNoticias).apply() }
 
+    // --- Entradas
+    /** Nombres propios de las entradas ("PlayStation", "Cable · izzi"…), por id de entrada. */
+    var aliasEntradas by mutableStateOf(
+        prefs.getStringSet("alias_entradas", emptySet())!!.mapNotNull { s ->
+            s.split('\u0001', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        }.toMap()
+    )
+        private set
+    fun cambiarAlias(id: String, alias: String) {
+        aliasEntradas = if (alias.isBlank()) aliasEntradas - id else aliasEntradas + (id to alias.trim())
+        prefs.edit().putStringSet("alias_entradas", aliasEntradas.map { "${it.key}\u0001${it.value}" }.toSet()).apply()
+    }
+
+    /** Forma de cambiar de entrada: "" = automática, o la clave de [io.github.granmasterjc.launcher.datos.FormaEntrada]. */
+    var formaEntrada by mutableStateOf(prefs.getString("forma_entrada", "") ?: "")
+        private set
+    fun cambiarFormaEntrada(v: String) { formaEntrada = v; prefs.edit().putString("forma_entrada", v).apply() }
+
     // --- Modo de prueba: ver cualquier mes, hora o clima sin esperar. 0 / "" = real.
     var mesPrueba by mutableIntStateOf(0)
     var momentoPrueba by mutableStateOf("")

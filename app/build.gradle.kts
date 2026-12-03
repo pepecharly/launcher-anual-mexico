@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -16,13 +18,26 @@ android {
         versionName = project.property("APP_VERSION") as String
     }
 
+    // Firma oficial: solo existe en la PC del autor (privado/firma/, nunca se sube).
+    // Sin ella (cualquier otra persona que compile) se firma con la llave de depuración.
+    val firma = rootProject.file("privado/firma/firma.properties").takeIf { it.exists() }?.let { f ->
+        Properties().apply { f.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (firma != null) create("oficial") {
+            storeFile = rootProject.file("privado/firma/" + firma.getProperty("storeFile"))
+            storePassword = firma.getProperty("storePassword")
+            keyAlias = firma.getProperty("keyAlias")
+            keyPassword = firma.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Fase 1: se firma con la llave de depuración. La firma definitiva llega en la Fase 6.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("oficial") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

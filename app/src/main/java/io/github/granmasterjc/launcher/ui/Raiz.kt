@@ -7,6 +7,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,6 @@ import io.github.granmasterjc.launcher.datos.RegionNoticias
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
 import io.github.granmasterjc.launcher.datos.Efectos
-import io.github.granmasterjc.launcher.datos.Entradas
 import io.github.granmasterjc.launcher.datos.FUENTES
 import io.github.granmasterjc.launcher.datos.Tamano
 import io.github.granmasterjc.launcher.datos.Lugar
@@ -70,7 +70,7 @@ import java.time.LocalDateTime
 
 private const val TAG = "MiLauncher"
 
-enum class Pantalla { INICIO, TODAS, AJUSTES, ENTRADAS }
+enum class Pantalla { INICIO, TODAS, AJUSTES, ENTRADAS, TV }
 
 private val NOMBRES_MES = listOf("Automático", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
     "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
@@ -120,6 +120,7 @@ fun RaizLauncher(
             onAjustes = { onCambiarPantalla(Pantalla.AJUSTES) },
             onTodas = { onCambiarPantalla(Pantalla.TODAS) },
             onEntradas = { onCambiarPantalla(Pantalla.ENTRADAS) },
+            onTv = { onCambiarPantalla(Pantalla.TV) },
         )
         Pantalla.TODAS -> PantallaTodas(
             apps = ordenadas, tema = tema, momento = momento, efectos = ajustes.efectos, columnas = columnas,
@@ -128,7 +129,9 @@ fun RaizLauncher(
         Pantalla.ENTRADAS -> PantallaEntradas(
             ajustes = ajustes,
             onVolver = { onCambiarPantalla(Pantalla.INICIO) },
+            onTv = { onCambiarPantalla(Pantalla.TV) },
         )
+        Pantalla.TV -> PantallaTv(onVolver = { onCambiarPantalla(Pantalla.INICIO) })
         Pantalla.AJUSTES -> PantallaAjustes(
             ajustes = ajustes,
             apps = ordenadas,
@@ -173,7 +176,6 @@ private fun PantallaAjustes(
     var mensaje by remember { mutableStateOf("") }
     var avisoApps by remember { mutableStateOf("") }
     var redirigir by remember { mutableStateOf(ajustes.redirigirHome) }
-    var campoEnfocado by remember { mutableStateOf(false) }
     var verOcultar by remember { mutableStateOf(false) }
     var calendario by remember { mutableStateOf(ajustes.calendarioUrl) }
     var zona by remember { mutableStateOf(ajustes.zonaNoticias) }
@@ -184,8 +186,6 @@ private fun PantallaAjustes(
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
-    fun siNo(v: Boolean) = if (v) "SÍ" else "NO"
-    fun <T> siguiente(lista: List<T>, actual: T): T = lista[(lista.indexOf(actual) + 1) % lista.size]
 
     LaunchedEffect(Unit) { runCatching { primerFoco.requestFocus() } }
 
@@ -270,24 +270,8 @@ private fun PantallaAjustes(
 
             Seccion("Clima: ${ajustes.ciudad}")
             FlowRow(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                BasicTextField(
-                    value = texto,
-                    onValueChange = { texto = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = Color.White, fontSize = 20.sp),
-                    cursorBrush = SolidColor(Color.White),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { buscar() }),
-                    modifier = Modifier
-                        .width(320.dp)
-                        .onFocusChanged { campoEnfocado = it.isFocused }
-                        .border(if (campoEnfocado) 3.dp else 1.dp, Color.White.copy(alpha = if (campoEnfocado) 1f else 0.5f), RoundedCornerShape(8.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    decorationBox = { campo ->
-                        if (texto.isEmpty()) Text("Escriba su ciudad o alcaldía", color = Color.White.copy(alpha = 0.5f), fontSize = 20.sp)
-                        campo()
-                    },
-                )
+                CampoTexto(texto, { texto = it }, "Escriba su ciudad o alcaldía", 320.dp,
+                    accion = ImeAction.Search, onListo = { buscar() })
                 Spacer(Modifier.width(16.dp))
                 BotonTexto(if (buscando) "Buscando…" else "Buscar", { buscar() })
                 Spacer(Modifier.width(16.dp))
@@ -405,6 +389,9 @@ private fun zonaDe(t: String): String = when {
     t.startsWith("Hora:") && t.contains("horas") -> "hora"
     t.startsWith("Temperatura") || t.startsWith("Viento y nubes") || t.startsWith("Actualizar clima") ||
         t.startsWith("Buscar") || t.contains(" · ") -> "clima"
+    t.startsWith("Escriba su ciudad") -> "clima"
+    t.startsWith("Pegue aquí") -> "agenda"
+    t.startsWith("Otra zona") -> "noticias"
     t.startsWith("Saludo") -> "saludo"
     t.startsWith("Mostrar agenda") || t.startsWith("Leer la agenda") || t.startsWith("Guardar enlace") -> "agenda"
     t.startsWith("Mostrar:") || t.startsWith("Región") || t.startsWith("Guardar zona") -> "noticias"
@@ -428,79 +415,85 @@ private val DESCRIPCION = mapOf(
     "todo" to "Cambia toda la pantalla: tema, mes, hora del día, clima o efectos.",
 )
 
-/** Entradas de la TV (HDMI…): cambia directo, sin pasar por el inicio de Amazon y sin pausar nada. */
+/**
+ * Caja de texto para el control remoto: al pasar por ella NO sale el teclado.
+ * El teclado se abre solo al presionar OK; Listo o bajar con el control lo cierran.
+ */
 @Composable
-private fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit) {
-    val context = LocalContext.current
-    val entradas = remember { Entradas.listar(context) }
-    val primerFoco = remember { FocusRequester() }
-    var mensaje by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { runCatching { primerFoco.requestFocus() } }
+internal fun CampoTexto(
+    valor: String,
+    onCambio: (String) -> Unit,
+    pista: String,
+    ancho: androidx.compose.ui.unit.Dp,
+    accion: ImeAction = ImeAction.Done,
+    onListo: () -> Unit = {},
+) {
+    val alEnfocar = LocalAlEnfocar.current
+    var editando by remember { mutableStateOf(false) }
+    var enfocado by remember { mutableStateOf(false) }
+    var tuvoFoco by remember { mutableStateOf(false) }
+    var regresar by remember { mutableStateOf(false) }
+    val campo = remember { FocusRequester() }
+    val caja = remember { FocusRequester() }
+    val marco = Modifier
+        .padding(vertical = 6.dp)
+        .width(ancho)
+        .border(if (enfocado) 3.dp else 1.dp, Color.White.copy(alpha = if (enfocado) 1f else 0.5f), RoundedCornerShape(8.dp))
+    fun terminar() { editando = false; tuvoFoco = false; regresar = true; onListo() }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B1D3A))) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 64.dp, vertical = 32.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Entradas", color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                BotonTexto("← Volver", onVolver)
-            }
-            if (entradas.isEmpty()) {
-                Nota("Esta TV no reporta entradas HDMI. Puede usarlas desde el inicio de Amazon (abajo).")
-            } else {
-                Seccion("Elija una entrada")
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    entradas.forEachIndexed { i, e ->
-                        BotonTexto("⎆  ${e.nombre}", {
-                            if (!Entradas.abrir(context, e)) mensaje = "No se pudo abrir ${e.nombre}. Pruebe desde el inicio de Amazon."
-                        }, if (i == 0) Modifier.focusRequester(primerFoco) else Modifier)
-                    }
+    if (editando) {
+        BasicTextField(
+            value = valor,
+            onValueChange = onCambio,
+            singleLine = true,
+            textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
+            cursorBrush = SolidColor(Color.White),
+            keyboardOptions = KeyboardOptions(imeAction = accion),
+            keyboardActions = KeyboardActions(onDone = { terminar() }, onSearch = { terminar() }, onGo = { terminar() }),
+            modifier = marco
+                .focusRequester(campo)
+                .onFocusChanged {
+                    enfocado = it.isFocused
+                    if (it.isFocused) tuvoFoco = true
+                    else if (tuvoFoco) { editando = false; tuvoFoco = false } // bajó con el control: deja de escribir
                 }
-            }
-            if (mensaje.isNotEmpty()) Nota(mensaje)
-            Seccion("Otras opciones")
-            BotonTexto("Ir al inicio de Amazon (TV en vivo, ajustes de Amazon)", { usarInicioAmazon(context, ajustes) },
-                if (entradas.isEmpty()) Modifier.focusRequester(primerFoco) else Modifier)
-            Nota("Mientras esté en el inicio de Amazon, este launcher no se encima. Vuelve solo al abrir el launcher, " +
-                "al apagar la TV o a los 30 minutos.")
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            decorationBox = { c ->
+                if (valor.isEmpty()) Text(pista, color = Color.White.copy(alpha = 0.5f), fontSize = 18.sp)
+                c()
+            },
+        )
+        LaunchedEffect(Unit) { runCatching { campo.requestFocus() } }
+    } else {
+        Box(
+            marco
+                .focusRequester(caja)
+                .onFocusChanged { enfocado = it.isFocused; if (it.isFocused) alEnfocar(pista) }
+                .clickable { editando = true }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Text(
+                valor.ifEmpty { pista } + if (enfocado) "   (OK para escribir)" else "",
+                color = Color.White.copy(alpha = if (valor.isEmpty()) 0.5f else 1f), fontSize = 18.sp, maxLines = 1,
+            )
         }
+        LaunchedEffect(regresar) { if (regresar) { runCatching { caja.requestFocus() }; regresar = false } }
     }
 }
 
 @Composable
-private fun CampoTexto(valor: String, onCambio: (String) -> Unit, pista: String, ancho: androidx.compose.ui.unit.Dp) {
-    var enfocado by remember { mutableStateOf(false) }
-    BasicTextField(
-        value = valor,
-        onValueChange = onCambio,
-        singleLine = true,
-        textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
-        cursorBrush = SolidColor(Color.White),
-        modifier = Modifier
-            .padding(vertical = 6.dp)
-            .width(ancho)
-            .onFocusChanged { enfocado = it.isFocused }
-            .border(if (enfocado) 3.dp else 1.dp, Color.White.copy(alpha = if (enfocado) 1f else 0.5f), RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        decorationBox = { campo ->
-            if (valor.isEmpty()) Text(pista, color = Color.White.copy(alpha = 0.5f), fontSize = 18.sp)
-            campo()
-        },
-    )
-}
-
-@Composable
-private fun Seccion(texto: String) {
+internal fun Seccion(texto: String) {
     Text(texto, color = Color.White, fontSize = 22.sp, modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))
 }
 
 @Composable
-private fun Nota(texto: String) {
+internal fun Nota(texto: String) {
     Text(texto, color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.padding(vertical = 6.dp))
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Fila(contenido: @Composable () -> Unit) {
+internal fun Fila(contenido: @Composable () -> Unit) {
     // Si no caben en una línea, bajan a la siguiente.
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { contenido() }
 }
@@ -513,7 +506,7 @@ private fun servicioActivo(context: Context): Boolean {
 }
 
 /** Abre el inicio de Amazon (entradas HDMI, TV en vivo) y pausa la redirección 30 minutos. */
-private fun usarInicioAmazon(context: Context, ajustes: Ajustes) {
+internal fun usarInicioAmazon(context: Context, ajustes: Ajustes) {
     ajustes.pausaHasta = System.currentTimeMillis() + 30 * 60_000L
     val intent = Intent(Intent.ACTION_MAIN)
         .addCategory(Intent.CATEGORY_HOME)
@@ -545,3 +538,6 @@ private fun abrirAccesibilidad(context: Context) {
         Log.w(TAG, "Este equipo no tiene pantalla de accesibilidad", e)
     }
 }
+
+internal fun siNo(v: Boolean) = if (v) "SÍ" else "NO"
+internal fun <T> siguiente(lista: List<T>, actual: T): T = lista[(lista.indexOf(actual) + 1) % lista.size]

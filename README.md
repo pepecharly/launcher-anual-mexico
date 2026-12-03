@@ -15,6 +15,9 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 
 > Las capturas son del simulador incluido, con apps y datos de ejemplo.
 
+> [!WARNING]
+> **Versión de prueba.** Este proyecto se ofrece "tal cual", sin garantía de ningún tipo. Instalar el APK, activar el servicio de accesibilidad, cambiar ajustes de la TV, usar el monitor o compilar el código es **bajo su propia responsabilidad**. El autor no responde por fallas, pérdida de datos, efectos secundarios ni daños a la TV, a la PC o a otros equipos. Ver [`LICENCIA.md`](LICENCIA.md).
+
 ## ✨ Qué tiene
 
 | | |
@@ -26,7 +29,8 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 | 📅 **Agenda del día** | "Hoy: cumpleaños de Juan", "Pagar la luz: el 5 (en 2 días)", "Hoy no hay actividades". Lee tu Google Calendar y una lista de fechas fijas. |
 | 📰 **Línea de noticias discreta** | Dólar, euro, IPC de la Bolsa Mexicana y titulares generales, de tu zona y de deportes. Tú eliges qué ver, o la apagas. |
 | ⚙️ **Ajustes con vista previa** | Tamaño de letra y de apps, tipo de letra, 12 o 24 horas, °C o °F, ocultar y ordenar apps, efectos… y una pantalla chica que te muestra cómo quedará. |
-| 📺 **Entradas HDMI** | Cambia directo a HDMI 1, 2 o 3 sin pasar por el inicio de Amazon. |
+| 📺 **Entradas y conexiones** | HDMI, antena y cable, Wi-Fi, cable de red, audio y USB, cada una con su estado (activa o inactiva). Póngales nombre: "HDMI 1 · PlayStation", "Cable · izzi". Muestra el HDMI dentro del launcher, sin pasar por TV en vivo. Mide la velocidad de internet y abre la USB con VLC. |
+| ☼ **Propiedades de la TV** | Volumen y accesos directos a imagen (brillo, contraste), sonido, red y Bluetooth. |
 | 🪶 **Ligero** | Hecho para una TV de 2 GB de RAM: los paisajes se dibujan una vez y solo se animan; todo se pausa cuando abres otra app. |
 | 🎨 **Temas propios** | Haz tu propio paquete de tema con tus imágenes, sin tocar código ([`docs/TEMAS.md`](docs/TEMAS.md)). |
 
@@ -40,7 +44,7 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 
 Requisitos: Fire TV o Android TV con Android 9 (Fire OS 7) o superior.
 
-1. Descarga el APK de la sección [**Releases**](https://github.com/pepecharly/launcher-anual-mexico/releases). Si todavía no hay ninguno publicado, compílalo tú (ver abajo).
+1. Descarga el APK de la sección [**Releases**](https://github.com/pepecharly/launcher-anual-mexico/releases). Es una **versión de prueba**: úsela bajo su responsabilidad. Si todavía no hay ninguno publicado, compílalo tú (ver abajo).
 2. Instálalo en la **memoria interna** de la TV, por ejemplo con ADB:
    ```bash
    adb install --install-location 1 launcher-anual-mexico-<versión>.apk
@@ -49,6 +53,9 @@ Requisitos: Fire TV o Android TV con Android 9 (Fire OS 7) o superior.
    Nunca desactives el inicio de Amazon: en una TV Fire también maneja las entradas HDMI y los ajustes.
 4. **Android TV:** elígelo como pantalla de inicio.
 5. En **Ajustes → Clima**, escribe tu ciudad o alcaldía.
+6. Opcional: para ver el nombre de la Wi-Fi en **Entradas**, Android 9 pide el permiso de ubicación (se pide al apretar el botón, o con `adb shell pm grant io.github.granmasterjc.launcher android.permission.ACCESS_COARSE_LOCATION`). La app no usa la ubicación para nada más.
+
+> El APK oficial está firmado por el autor. Un APK que usted compile se firma con una llave de prueba y no puede instalarse encima del oficial: desinstale uno antes de poner el otro.
 
 ## 🛠️ Compilar
 
@@ -65,19 +72,36 @@ El APK queda en `dist/`.
 
 Con `-Personal` (Windows) o `--personal` (Linux/macOS), el APK incluye también tus temas privados y tu agenda. Ese APK es solo para tu TV.
 
-## 🖥️ Monitor de desarrollo
+## 🖥️ Monitor (para la PC)
 
-Una página local para ver y probar todo desde la PC. Solo necesita Python 3.
+Una página que se abre en el navegador de su PC para ver y personalizar todo sin tocar la TV. El código está en [`herramientas/monitor/`](herramientas/monitor/).
 
-```bash
-python herramientas/monitor/monitor.py     # abre http://127.0.0.1:8765
-```
+**Qué necesita:** solo **Python 3.8 o más nuevo**, sin librerías extra. Docker es opcional: solo hace falta para compilar el APK desde el monitor.
 
-- **Vista previa:** un simulador de la TV. Las flechas y Enter funcionan como el control. Ahí eliges mes, hora, clima, nubes y viento, y ves las pantallas de Ajustes, Todas las apps y Entradas.
+**Instalarlo:**
+
+1. Descargue el proyecto: botón verde **Code → Download ZIP** y descomprímalo, o use `git clone`.
+2. **Windows:** doble clic en **`instalar-monitor.bat`**. Revisa Python (si falta, pregunta antes de instalarlo), crea el acceso directo **"Monitor Launcher Anual"** en el Escritorio y lo abre.
+3. **Linux / macOS:** `sh herramientas/monitor/instalar-monitor.sh` y luego `monitor-launcher`.
+4. Sin instalar nada más: `python herramientas/monitor/monitor.py`. Se abre en http://127.0.0.1:8765, que solo es visible desde su PC.
+
+**Qué tiene:**
+
+- **Vista previa:** un simulador de la TV. Las flechas y Enter funcionan como el control. Ahí elige mes, hora, clima, nubes y viento, y ve las pantallas de Ajustes, Todas las apps y Entradas.
 - **Temas:** los 12 meses, con sus fondos de día, tarde y noche y sus adornos.
-- **Mis imágenes y Editor:** sube tus imágenes, recórtalas a 1920×1080 y úsalas como fondo de un mes.
-- **Agenda:** escribe tus fechas fijas (cumpleaños, pagos, rutinas). Se guardan en `privado/`, que nunca se sube.
+- **Mis imágenes y Editor:** suba sus imágenes, recórtelas a 1920×1080 y úselas como fondo de un mes.
+- **Agenda:** escriba sus fechas fijas (cumpleaños, pagos, rutinas). Se guardan en `privado/`, que nunca se sube.
 - **Estado:** fases del plan, APK compilados y botones para compilar.
+
+**Personalizarlo:**
+
+| Quiero… | Dónde |
+|---|---|
+| Mis propios fondos o adornos | Pestaña **Mis imágenes**, o un paquete de tema nuevo en `temas/<nombre>/` ([`docs/TEMAS.md`](docs/TEMAS.md)). |
+| Temas solo para mí (con personajes, fotos familiares) | `themes-private/<nombre>/`. Nunca se sube; se incluye compilando con `.\build.ps1 -Personal`. |
+| Mi agenda fija | Pestaña **Agenda** (se guarda en `privado/agenda.json`). |
+| Cambiar los dibujos del tema México | `herramientas/generar_tema_mexico.py` (requiere Pillow) y vuelva a generarlo. |
+| Cambiar el monitor en sí | `herramientas/monitor/monitor.py` (servidor) y `pagina.html` (la página). Es HTML y Python sin librerías. |
 
 ![Monitor: pestaña Agenda](docs/capturas/monitor-agenda.jpg)
 
@@ -101,6 +125,8 @@ Ideas, temas nuevos, arreglos y traducciones son bienvenidos:
 - o manda un *pull request*.
 
 Lee antes [`CONTRIBUTING.md`](CONTRIBUTING.md). Los temas deben ser originales: no se aceptan personajes ni imágenes con derechos de autor.
+
+**La versión 1 se conserva intacta.** Las mejoras de la comunidad entran como **módulos**: un paquete de tema, o una función nueva en su propia carpeta y apagada por omisión. Se trabajan en la rama `main`. La versión 1 publicada queda fija en su etiqueta (`v1.0.0`) y en la rama protegida `version-1`. Cómo hacer un módulo: [`CONTRIBUTING.md`](CONTRIBUTING.md#mejoras-como-módulos).
 
 ## ⚖️ Licencia y derechos de autor
 
@@ -128,3 +154,5 @@ Apps slide in a PS3-style carousel as themed ornaments. It also shows a daily ag
 It is built with Kotlin and Jetpack Compose for TV, and runs smoothly on a 2 GB TV. You only need Docker to build it.
 
 Free for **non-commercial** use, study and sharing ([PolyForm Noncommercial 1.0.0](LICENSE)). © 2026 pepecharly. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+**Test release, provided "as is" with no warranty.** You install and use it at your own risk; the author is not liable for any damage or side effects.

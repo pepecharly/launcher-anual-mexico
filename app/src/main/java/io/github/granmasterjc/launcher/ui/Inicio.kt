@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+
 package io.github.granmasterjc.launcher.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -92,6 +95,7 @@ fun PantallaInicio(
     onAjustes: () -> Unit,
     onTodas: () -> Unit,
     onEntradas: () -> Unit,
+    onTv: () -> Unit = {},
     /** true = miniatura de Ajustes: sin animación, sin foco y con el fondo reducido. */
     vistaPrevia: Boolean = false,
     /** Parte que se marca en la miniatura: "letra", "hora", "clima", "saludo", "apps", "agenda", "noticias", "todo". */
@@ -152,13 +156,20 @@ fun PantallaInicio(
                     LetreroAgenda(agenda, acento, activo, marca("agenda"))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
+            // Al bajar desde el carrusel, el foco cae primero en "Todas las apps" (la de la izquierda);
+            // después recuerda el último botón usado.
+            val primerBoton = remember { FocusRequester() }
+            Row(
+                Modifier.fillMaxWidth().focusRestorer { primerBoton },
+                horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            ) {
                 if (vistaPrevia) {
-                    listOf("▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas").forEach { BotonFalso(it) }
+                    listOf("▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas", "☼  TV").forEach { BotonFalso(it) }
                 } else {
-                    BotonTexto("▦  Todas las apps", onTodas, acento = acento)
+                    BotonTexto("▦  Todas las apps", onTodas, Modifier.focusRequester(primerBoton), acento = acento)
                     BotonTexto("⚙  Ajustes", onAjustes, acento = acento)
                     BotonTexto("⎆  Entradas", onEntradas, acento = acento)
+                    BotonTexto("☼  TV", onTv, acento = acento)
                 }
             }
             if (conLinea) LineaNoticias(noticias, activo, Modifier.padding(top = 10.dp).then(marca("noticias")))
