@@ -11,6 +11,22 @@ enum class Efectos(val texto: String) {
     RENDIMIENTO("Rendimiento"), EQUILIBRADO("Equilibrado"), COMPLETO("Completo");
 }
 
+/** Tamaño de letra o de apps. [factor] multiplica el tamaño original (el de la versión 0.2). */
+enum class Tamano(val texto: String, val factor: Float) {
+    CHICO("Chico", 0.72f), MEDIANO("Mediano", 0.85f), GRANDE("Grande", 1f);
+}
+
+/** Tipos de letra que vienen dentro de la app (todas OFL). "" = la del tema del mes. */
+val FUENTES = listOf(
+    "" to "La del mes",
+    "lobster" to "Lobster",
+    "navidena" to "Berkshire Swash",
+    "pacifico" to "Pacifico",
+    "creepster" to "Creepster",
+    "sniglet" to "Sniglet",
+    "sistema" to "Sencilla (del sistema)",
+)
+
 /**
  * Ajustes guardados en la TV. La ubicación se elige dentro de la app; no se escribe en el código.
  * Cada valor es "estado" de Compose: al cambiarlo, la pantalla se actualiza sola.
@@ -50,6 +66,60 @@ class Ajustes(context: Context) {
     var paquete by mutableStateOf(prefs.getString("paquete", Temas.BASE) ?: Temas.BASE)
         private set
     fun cambiarPaquete(p: String) { paquete = p; prefs.edit().putString("paquete", p).apply() }
+
+    // --- Apariencia
+    var tamanoLetra by mutableStateOf(enumDe("tamano_letra", Tamano.MEDIANO))
+        private set
+    fun cambiarTamanoLetra(v: Tamano) { tamanoLetra = v; prefs.edit().putString("tamano_letra", v.name).apply() }
+
+    var tamanoApps by mutableStateOf(enumDe("tamano_apps", Tamano.MEDIANO))
+        private set
+    fun cambiarTamanoApps(v: Tamano) { tamanoApps = v; prefs.edit().putString("tamano_apps", v.name).apply() }
+
+    /** Clave de [FUENTES]. */
+    var fuente by mutableStateOf(prefs.getString("fuente", "") ?: "")
+        private set
+    fun cambiarFuente(v: String) { fuente = v; prefs.edit().putString("fuente", v).apply() }
+
+    // --- Pantalla de inicio
+    var hora24 by mutableStateOf(prefs.getBoolean("hora24", false))
+        private set
+    fun cambiarHora24(v: Boolean) { hora24 = v; prefs.edit().putBoolean("hora24", v).apply() }
+
+    var fahrenheit by mutableStateOf(prefs.getBoolean("fahrenheit", false))
+        private set
+    fun cambiarFahrenheit(v: Boolean) { fahrenheit = v; prefs.edit().putBoolean("fahrenheit", v).apply() }
+
+    var detallesClima by mutableStateOf(prefs.getBoolean("detalles_clima", true))
+        private set
+    fun cambiarDetallesClima(v: Boolean) { detallesClima = v; prefs.edit().putBoolean("detalles_clima", v).apply() }
+
+    var mostrarSaludo by mutableStateOf(prefs.getBoolean("saludo", true))
+        private set
+    fun cambiarMostrarSaludo(v: Boolean) { mostrarSaludo = v; prefs.edit().putBoolean("saludo", v).apply() }
+
+    // --- Apps
+    /** true = por más usadas; false = por nombre (A-Z). */
+    var ordenUso by mutableStateOf(prefs.getBoolean("orden_uso", true))
+        private set
+    fun cambiarOrdenUso(v: Boolean) { ordenUso = v; prefs.edit().putBoolean("orden_uso", v).apply() }
+
+    /** Apps que no salen en el carrusel (siguen en "Todas las apps"). */
+    var ocultas by mutableStateOf(prefs.getStringSet("ocultas", emptySet())!!.toSet())
+        private set
+    fun alternarOculta(paquete: String) {
+        ocultas = if (paquete in ocultas) ocultas - paquete else ocultas + paquete
+        prefs.edit().putStringSet("ocultas", ocultas).apply()
+    }
+
+    fun borrarUsos() {
+        val e = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("uso_") }.forEach { e.remove(it) }
+        e.apply()
+    }
+
+    private inline fun <reified T : Enum<T>> enumDe(clave: String, def: T): T =
+        runCatching { enumValueOf<T>(prefs.getString(clave, null) ?: "") }.getOrDefault(def)
 
     // --- Modo de prueba: ver cualquier mes, hora o clima sin esperar. 0 / "" = real.
     var mesPrueba by mutableIntStateOf(0)

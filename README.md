@@ -10,6 +10,8 @@ Cada mes tiene su paisaje en tres versiones (día, tarde y noche) y sus adornos:
 
 Las apps se recorren en un carrusel, como en el PS3. Las que más usas aparecen primero.
 
+En **Ajustes** puedes cambiar el tamaño de la letra y de las apps, el tipo de letra, la hora de 12 o 24 horas, °C o °F, el orden de las apps, ocultar apps del carrusel y la ubicación del clima. **Entradas** cambia directo a HDMI 1, 2 o 3.
+
 > Estado: en desarrollo. Ver [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Temas propios

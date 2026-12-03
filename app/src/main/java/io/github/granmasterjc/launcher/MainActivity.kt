@@ -24,6 +24,7 @@ import io.github.granmasterjc.launcher.datos.ServicioClima
 import io.github.granmasterjc.launcher.ui.Pantalla
 import io.github.granmasterjc.launcher.ui.RaizLauncher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,8 +45,8 @@ class MainActivity : ComponentActivity() {
     /** Recarga la lista cuando se instala o desinstala una app. */
     private val receptorPaquetes = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            Log.i(TAG, "Cambio de apps: ${intent.action}")
-            cargarApps()
+            Log.i(TAG, "Cambio de apps: ${intent.action} ${intent.data?.schemeSpecificPart}")
+            cargarApps(espera = 2_000L)
         }
     }
 
@@ -106,6 +107,8 @@ class MainActivity : ComponentActivity() {
                     clima = null
                     lifecycleScope.launch { actualizarClima() }
                 },
+                onActualizarClima = { lifecycleScope.launch { actualizarClima() } },
+                onRecargarApps = { cargarApps(forzar = true) },
             )
         }
     }
@@ -133,9 +136,20 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun cargarApps() {
-        lifecycleScope.launch {
-            apps = withContext(Dispatchers.IO) { Apps.cargar(this@MainActivity, ajustes::usos) }
+    private var cargaPendiente: Job? = null
+
+    /**
+     * Lee las apps instaladas. Con [espera], junta varios avisos seguidos (Fire OS manda varios
+     * PACKAGE_CHANGED al actualizar sus apps) y solo cambia la lista si de verdad cambió:
+     * así el carrusel no salta ni pierde el foco.
+     */
+    private fun cargarApps(espera: Long = 0L, forzar: Boolean = false) {
+        cargaPendiente?.cancel()
+        cargaPendiente = lifecycleScope.launch {
+            if (espera > 0) delay(espera)
+            val nuevas = withContext(Dispatchers.IO) { Apps.cargar(this@MainActivity, ajustes::usos) }
+            val iguales = nuevas.map { it.paquete to it.nombre } == apps.map { it.paquete to it.nombre }
+            if (forzar || !iguales) apps = nuevas else Log.d(TAG, "La lista de apps no cambió")
         }
     }
 

@@ -120,3 +120,21 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - La pausa se cancela al apagar la pantalla (`ACTION_SCREEN_OFF`), al arrancar el servicio (encender o reiniciar la TV) y al volver a abrir el launcher.
 4. También se reportó que no abrían **Ajustes** ni **Todas las apps**. Falta el registro (logcat) de la TV para saber si fue por la pausa o por un cierre de la app.
 5. `launcher-anual-mexico-0.2.1.apk` compiló sin errores ni advertencias (5.6 MB).
+
+## 03-dic-2026: Segunda prueba en la TV y versión 0.3.0 (más ajustes)
+
+1. Resultado de la prueba (informe del proyecto WiFi):
+   - **Ajustes** y **Todas las apps** sí abrían.
+   - **Entradas** abría el inicio de Amazon. El registro confirma que en la TV seguía la 0.2.0: la prueba fue a las 13:48 y la 0.2.1 (que ya cambia directo a HDMI) se compiló a las 13:52.
+   - El launcher nunca se cerró: su número de proceso fue el mismo en todas las pruebas y no hubo errores graves.
+2. El usuario pidió letras e íconos más chicos, elegir el tipo de letra y más ajustes. Versión 0.3.0:
+   - **Apariencia**: tamaño de letra y tamaño de apps (chico, mediano, grande; el nuevo valor por omisión, mediano, es 15 % más chico que antes), tipo de letra (la del mes, cualquiera de las 5 OFL o la del sistema), efectos y tema.
+   - **Pantalla de inicio**: hora de 12 o 24 horas, °C o °F, mostrar u ocultar el saludo y el viento y las nubes.
+   - **Apps**: orden (más usadas o A-Z), ocultar apps del carrusel (siguen en "Todas las apps") y reiniciar el conteo de uso.
+   - **Clima**: botón "Actualizar clima ahora".
+   - **Anuncios y actualizaciones de Fire TV**: instrucciones y un botón a los ajustes de Fire TV. Una app normal no puede bloquear las actualizaciones del sistema; eso le toca al proyecto WiFi.
+   - **Acerca de**: la versión instalada.
+   - Los botones de Ajustes bajan de renglón si no caben.
+3. Avisos `PACKAGE_CHANGED`: ahora se juntan durante 2 s, y la lista solo cambia si de verdad cambió. Así el carrusel no salta.
+4. Monitor: **Todas las apps**, **Ajustes** y **Entradas** solo mostraban un aviso. Ahora el simulador dibuja las tres pantallas, y los ajustes cambian la vista del inicio igual que en la TV.
+5. `launcher-anual-mexico-0.3.0.apk` compiló sin errores.

@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +50,8 @@ import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
 import io.github.granmasterjc.launcher.datos.Efectos
 import io.github.granmasterjc.launcher.datos.Entradas
+import io.github.granmasterjc.launcher.datos.FUENTES
+import io.github.granmasterjc.launcher.datos.Tamano
 import io.github.granmasterjc.launcher.datos.Lugar
 import io.github.granmasterjc.launcher.datos.MomentoDia
 import io.github.granmasterjc.launcher.datos.ServicioClima
@@ -76,24 +80,35 @@ fun RaizLauncher(
     onAbrirApp: (AppEntrada) -> Unit,
     onCambiarPantalla: (Pantalla) -> Unit,
     onLugarElegido: (Lugar) -> Unit,
+    onActualizarClima: () -> Unit,
+    onRecargarApps: () -> Unit,
 ) {
     val context = LocalContext.current
     val mes = if (ajustes.mesPrueba in 1..12) ajustes.mesPrueba else ahora.monthValue
-    val tema = remember(ajustes.paquete, mes) { Temas.cargar(context, ajustes.paquete, mes) }
+    val temaMes = remember(ajustes.paquete, mes) { Temas.cargar(context, ajustes.paquete, mes) }
+    // La letra elegida en Ajustes reemplaza a la del mes.
+    val tema = remember(temaMes, ajustes.fuente) {
+        if (ajustes.fuente.isEmpty()) temaMes else temaMes.copy(fuente = Temas.fuente(ajustes.fuente))
+    }
+    val ordenadas = remember(apps, ajustes.ordenUso) {
+        if (ajustes.ordenUso) apps else apps.sortedBy { it.nombre.lowercase() }
+    }
+    val enCarrusel = remember(ordenadas, ajustes.ocultas) { ordenadas.filter { it.paquete !in ajustes.ocultas } }
+    val columnas = when (ajustes.tamanoApps) { Tamano.CHICO -> 7; Tamano.MEDIANO -> 6; Tamano.GRANDE -> 5 }
     val momento = MomentoDia.deClave(ajustes.momentoPrueba) ?: MomentoDia.de(ahora)
     val clima = ajustes.climaPrueba.takeIf { it.isNotEmpty() }
         ?.let { ServicioClima.dePrueba(TipoClima.valueOf(it), climaReal) } ?: climaReal
 
-    when (pantalla) {
+    EscalaLetra(ajustes.tamanoLetra.factor) { when (pantalla) {
         Pantalla.INICIO -> PantallaInicio(
-            apps = apps, clima = clima, ciudad = ajustes.ciudad, ahora = ahora, tema = tema, momento = momento,
-            efectos = ajustes.efectos, activo = activo, onAbrirApp = onAbrirApp,
+            apps = enCarrusel, clima = clima, ciudad = ajustes.ciudad, ahora = ahora, tema = tema, momento = momento,
+            efectos = ajustes.efectos, activo = activo, ajustes = ajustes, onAbrirApp = onAbrirApp,
             onAjustes = { onCambiarPantalla(Pantalla.AJUSTES) },
             onTodas = { onCambiarPantalla(Pantalla.TODAS) },
             onEntradas = { onCambiarPantalla(Pantalla.ENTRADAS) },
         )
         Pantalla.TODAS -> PantallaTodas(
-            apps = apps, tema = tema, momento = momento, efectos = ajustes.efectos,
+            apps = ordenadas, tema = tema, momento = momento, efectos = ajustes.efectos, columnas = columnas,
             onAbrirApp = onAbrirApp, onVolver = { onCambiarPantalla(Pantalla.INICIO) },
         )
         Pantalla.ENTRADAS -> PantallaEntradas(
@@ -102,26 +117,44 @@ fun RaizLauncher(
         )
         Pantalla.AJUSTES -> PantallaAjustes(
             ajustes = ajustes,
+            apps = ordenadas,
             onLugarElegido = { onLugarElegido(it); onCambiarPantalla(Pantalla.INICIO) },
+            onActualizarClima = onActualizarClima,
+            onRecargarApps = onRecargarApps,
             onVolver = { onCambiarPantalla(Pantalla.INICIO) },
         )
-    }
+    } }
 }
 
-/** Ajustes: ubicación del clima, apariencia, modo de prueba y el botón Inicio de Fire TV. */
+/** Ajustes: apariencia, pantalla de inicio, apps, clima, botón Inicio, Fire TV, modo de prueba y versión. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, onVolver: () -> Unit) {
+private fun PantallaAjustes(
+    ajustes: Ajustes,
+    apps: List<AppEntrada>,
+    onLugarElegido: (Lugar) -> Unit,
+    onActualizarClima: () -> Unit,
+    onRecargarApps: () -> Unit,
+    onVolver: () -> Unit,
+) {
     val context = LocalContext.current
     val alcance = rememberCoroutineScope()
     var texto by remember { mutableStateOf("") }
     var resultados by remember { mutableStateOf<List<Lugar>>(emptyList()) }
     var buscando by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf("") }
+    var avisoApps by remember { mutableStateOf("") }
     var redirigir by remember { mutableStateOf(ajustes.redirigirHome) }
     var campoEnfocado by remember { mutableStateOf(false) }
+    var verOcultar by remember { mutableStateOf(false) }
     val primerFoco = remember { FocusRequester() }
     val servicioActivo = remember { servicioActivo(context) }
     val paquetes = remember { Temas.paquetes(context) }
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+    }
+    fun siNo(v: Boolean) = if (v) "SÍ" else "NO"
+    fun <T> siguiente(lista: List<T>, actual: T): T = lista[(lista.indexOf(actual) + 1) % lista.size]
 
     LaunchedEffect(Unit) { runCatching { primerFoco.requestFocus() } }
 
@@ -143,11 +176,22 @@ private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, o
                 Spacer(Modifier.weight(1f))
                 BotonTexto("← Volver", onVolver, Modifier.focusRequester(primerFoco))
             }
+            Nota("Cada botón cambia la opción al presionar OK. Los cambios se guardan solos.")
 
             Seccion("Apariencia")
             Fila {
+                BotonTexto("Tamaño de letra: ${ajustes.tamanoLetra.texto}", {
+                    ajustes.cambiarTamanoLetra(siguiente(Tamano.entries, ajustes.tamanoLetra))
+                })
+                BotonTexto("Tamaño de apps: ${ajustes.tamanoApps.texto}", {
+                    ajustes.cambiarTamanoApps(siguiente(Tamano.entries, ajustes.tamanoApps))
+                })
+                val claves = FUENTES.map { it.first }
+                BotonTexto("Tipo de letra: ${FUENTES.firstOrNull { it.first == ajustes.fuente }?.second ?: "La del mes"}", {
+                    ajustes.cambiarFuente(siguiente(claves, ajustes.fuente.takeIf { it in claves } ?: ""))
+                })
                 BotonTexto("Efectos: ${ajustes.efectos.texto}", {
-                    ajustes.cambiarEfectos(Efectos.entries[(ajustes.efectos.ordinal + 1) % Efectos.entries.size])
+                    ajustes.cambiarEfectos(siguiente(Efectos.entries, ajustes.efectos))
                 })
                 if (paquetes.size > 1) {
                     val actual = paquetes.indexOfFirst { it.carpeta == ajustes.paquete }.coerceAtLeast(0)
@@ -156,22 +200,41 @@ private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, o
                     })
                 }
             }
-            Nota("Rendimiento: menos partículas y carrusel plano (recomendado si la TV va lenta). Completo: todo a 60 cuadros.")
+            Nota("\"La del mes\" usa la letra de cada tema (Navidad, Halloween…). Efectos: Rendimiento si la TV va lenta.")
 
-            Seccion("Modo de prueba (se borra al reiniciar la app)")
+            Seccion("Pantalla de inicio")
             Fila {
-                BotonTexto("Mes: ${NOMBRES_MES[ajustes.mesPrueba]}", { ajustes.mesPrueba = (ajustes.mesPrueba + 1) % 13 })
-                val horas = listOf("", "dia", "tarde", "noche")
-                BotonTexto("Hora: ${MomentoDia.deClave(ajustes.momentoPrueba)?.name?.lowercase() ?: "real"}", {
-                    ajustes.momentoPrueba = horas[(horas.indexOf(ajustes.momentoPrueba) + 1) % horas.size]
+                BotonTexto("Hora: ${if (ajustes.hora24) "24 horas (19:30)" else "12 horas (7:30 PM)"}", {
+                    ajustes.cambiarHora24(!ajustes.hora24)
                 })
-                val climas = listOf("") + TipoClima.entries.map { it.name }
-                BotonTexto("Clima: ${ajustes.climaPrueba.takeIf { it.isNotEmpty() }?.let { TipoClima.valueOf(it).texto } ?: "real"}", {
-                    ajustes.climaPrueba = climas[(climas.indexOf(ajustes.climaPrueba) + 1) % climas.size]
-                })
+                BotonTexto("Temperatura: ${if (ajustes.fahrenheit) "°F" else "°C"}", { ajustes.cambiarFahrenheit(!ajustes.fahrenheit) })
+                BotonTexto("Saludo del mes: ${siNo(ajustes.mostrarSaludo)}", { ajustes.cambiarMostrarSaludo(!ajustes.mostrarSaludo) })
+                BotonTexto("Viento y nubes: ${siNo(ajustes.detallesClima)}", { ajustes.cambiarDetallesClima(!ajustes.detallesClima) })
             }
 
-            Seccion("Ubicación del clima: ${ajustes.ciudad}")
+            Seccion("Apps")
+            Fila {
+                BotonTexto("Orden: ${if (ajustes.ordenUso) "las más usadas primero" else "por nombre (A-Z)"}", {
+                    ajustes.cambiarOrdenUso(!ajustes.ordenUso)
+                })
+                BotonTexto(if (verOcultar) "Ocultar apps ▲" else "Ocultar apps del carrusel ▼", { verOcultar = !verOcultar })
+                BotonTexto("Reiniciar \"más usadas\"", {
+                    ajustes.borrarUsos(); onRecargarApps(); avisoApps = "Listo: el orden por uso empieza de cero."
+                })
+            }
+            if (avisoApps.isNotEmpty()) Nota(avisoApps)
+            if (verOcultar) {
+                Nota("Las apps ocultas no salen en el carrusel, pero siguen en \"Todas las apps\". " +
+                    "Ocultas: ${ajustes.ocultas.size} de ${apps.size}.")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    apps.forEach { app ->
+                        val oculta = app.paquete in ajustes.ocultas
+                        BotonTexto(if (oculta) "✕ ${app.nombre} (oculta)" else "✓ ${app.nombre}", { ajustes.alternarOculta(app.paquete) })
+                    }
+                }
+            }
+
+            Seccion("Clima: ${ajustes.ciudad}")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BasicTextField(
                     value = texto,
@@ -193,6 +256,8 @@ private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, o
                 )
                 Spacer(Modifier.width(16.dp))
                 BotonTexto(if (buscando) "Buscando…" else "Buscar", { buscar() })
+                Spacer(Modifier.width(16.dp))
+                BotonTexto("Actualizar clima ahora", { onActualizarClima(); mensaje = "Clima actualizado." })
             }
             if (mensaje.isNotEmpty()) Nota(mensaje)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
@@ -205,13 +270,41 @@ private fun PantallaAjustes(ajustes: Ajustes, onLugarElegido: (Lugar) -> Unit, o
                 else "El servicio de accesibilidad está APAGADO. Sin él, Inicio abre la pantalla de Amazon."
             )
             Fila {
-                BotonTexto(if (redirigir) "Inicio abre este launcher: SÍ" else "Inicio abre este launcher: NO", {
+                BotonTexto("Inicio abre este launcher: ${siNo(redirigir)}", {
                     redirigir = !redirigir
                     ajustes.redirigirHome = redirigir
                 })
-                BotonTexto("Usar el inicio de Amazon 30 min", { usarInicioAmazon(context, ajustes) })
+                BotonTexto("Usar el inicio de Amazon un rato", { usarInicioAmazon(context, ajustes) })
                 BotonTexto("Abrir ajustes de accesibilidad", { abrirAccesibilidad(context) })
             }
+
+            Seccion("Anuncios y actualizaciones de Fire TV")
+            Nota("Este launcher no puede bloquear las actualizaciones del sistema: eso se hace desde la red de la casa " +
+                "(proyecto WiFi). Lo que sí puede apagar usted en los ajustes de Fire TV:")
+            Nota("1. Aplicaciones → Appstore → Actualizaciones automáticas: NO.")
+            Nota("2. Preferencias → Contenido destacado: reproducción automática de video y de audio: NO.")
+            Nota("3. Preferencias → Configuración de privacidad: anuncios basados en intereses, datos de uso del dispositivo " +
+                "y datos de uso de apps: NO.")
+            Nota("4. Preferencias → Supervisión de datos: SÍ (descarga menos contenido de fondo).")
+            Fila {
+                BotonTexto("Abrir ajustes de Fire TV", { abrirAjustesSistema(context) })
+            }
+
+            Seccion("Modo de prueba (se borra al reiniciar la app)")
+            Fila {
+                BotonTexto("Mes: ${NOMBRES_MES[ajustes.mesPrueba]}", { ajustes.mesPrueba = (ajustes.mesPrueba + 1) % 13 })
+                val horas = listOf("", "dia", "tarde", "noche")
+                BotonTexto("Hora: ${MomentoDia.deClave(ajustes.momentoPrueba)?.name?.lowercase() ?: "real"}", {
+                    ajustes.momentoPrueba = siguiente(horas, ajustes.momentoPrueba)
+                })
+                val climas = listOf("") + TipoClima.entries.map { it.name }
+                BotonTexto("Clima: ${ajustes.climaPrueba.takeIf { it.isNotEmpty() }?.let { TipoClima.valueOf(it).texto } ?: "real"}", {
+                    ajustes.climaPrueba = siguiente(climas, ajustes.climaPrueba)
+                })
+            }
+
+            Seccion("Acerca de")
+            Nota("Launcher Anual México $version · github.com/pepecharly/launcher-anual-mexico · Licencia MIT")
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -265,9 +358,11 @@ private fun Nota(texto: String) {
     Text(texto, color = Color.White.copy(alpha = 0.75f), fontSize = 15.sp, modifier = Modifier.padding(vertical = 6.dp))
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Fila(contenido: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { contenido() }
+    // Si no caben en una línea, bajan a la siguiente.
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { contenido() }
 }
 
 /** ¿Está activado nuestro servicio de accesibilidad? */
@@ -292,6 +387,14 @@ private fun usarInicioAmazon(context: Context, ajustes: Ajustes) {
             context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) {
         }
+    }
+}
+
+private fun abrirAjustesSistema(context: Context) {
+    try {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: Exception) {
+        Log.w(TAG, "No se pudieron abrir los ajustes del sistema", e)
     }
 }
 

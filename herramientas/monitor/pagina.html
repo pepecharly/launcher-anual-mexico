@@ -276,17 +276,17 @@ function temaDe(clave, mes) {
 }
 
 // =====================================================================================  VISTA PREVIA
-const W = 1920, H = 1080, DP = 2; // la TV dibuja a 960×540 dp en 1920×1080 px
+const W = 1920, H = 1080, DP = 2, DP_BASE = DP; // la TV dibuja a 960×540 dp en 1920×1080 px
 const APPS = ["Video","Música","Películas","Series","Deportes","Noticias","Fotos","Navegador","Juegos","Anime","Radio","Ajustes TV"];
 const COLORES = ["#e53935","#8e24aa","#3949ab","#00897b","#43a047","#fb8c00","#d81b60","#5e35b1","#00acc1","#6d4c41","#c0ca33","#546e7a"];
-const iconos = APPS.map((n, i) => { // íconos y banners de ejemplo
+const ICONOS = {}; APPS.forEach((n, i) => { // íconos y banners de ejemplo
   const ic = document.createElement("canvas"); ic.width = ic.height = 128; const g = ic.getContext("2d");
   g.fillStyle = COLORES[i]; g.beginPath(); g.roundRect(8, 8, 112, 112, 26); g.fill();
   g.fillStyle = "#fff"; g.font = "bold 64px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(n[0], 64, 68);
   const bn = document.createElement("canvas"); bn.width = 240; bn.height = 135; const h = bn.getContext("2d");
   h.fillStyle = COLORES[i]; h.fillRect(0, 0, 240, 135); h.fillStyle = "#fff"; h.font = "bold 34px Segoe UI";
   h.textAlign = "center"; h.textBaseline = "middle"; h.fillText(n, 120, 70);
-  return { nombre: n, icono: ic, banner: bn };
+  ICONOS[n] = { nombre: n, icono: ic, banner: bn };
 });
 $("#vMes").innerHTML = NOMBRES_MES.map((m, i) => `<option value="${i + 1}">${m}</option>`).join("");
 $("#vMes").value = new Date().getMonth() + 1;
@@ -362,25 +362,86 @@ function nubeTenida(i, color) { // como ColorFilter.tint(..., Modulate)
   nubesTenidas.set(k, c); return c;
 }
 
+// ---- ajustes simulados (los mismos que la pantalla Ajustes de la app)
+const SIM_TAM = { CHICO: 0.72, MEDIANO: 0.85, GRANDE: 1 }, SIM_TAM_TXT = { CHICO: "Chico", MEDIANO: "Mediano", GRANDE: "Grande" };
+const SIM_FUENTES = [["", "La del mes"], ["lobster", "Lobster"], ["navidena", "Berkshire Swash"], ["pacifico", "Pacifico"],
+  ["creepster", "Creepster"], ["sniglet", "Sniglet"], ["sistema", "Sencilla (del sistema)"]];
+const SIM = { letra: "MEDIANO", apps: "MEDIANO", fuente: "", hora24: false, fahr: false, saludo: true, detalles: true, ordenUso: true, ocultas: new Set() };
+const sig = (lista, v) => lista[(lista.indexOf(v) + 1) % lista.length];
+const siNo = v => v ? "SÍ" : "NO";
+function opcionesAjustes() {
+  const tams = Object.keys(SIM_TAM), ef = $("#vEfectos");
+  return [
+    ["Apariencia"],
+    [`Tamaño de letra: ${SIM_TAM_TXT[SIM.letra]}`, () => SIM.letra = sig(tams, SIM.letra)],
+    [`Tamaño de apps: ${SIM_TAM_TXT[SIM.apps]}`, () => SIM.apps = sig(tams, SIM.apps)],
+    [`Tipo de letra: ${SIM_FUENTES.find(f => f[0] === SIM.fuente)[1]}`, () => SIM.fuente = sig(SIM_FUENTES.map(f => f[0]), SIM.fuente)],
+    [`Efectos: ${ef.options[ef.selectedIndex].text}`, () => { ef.selectedIndex = (ef.selectedIndex + 1) % ef.options.length; }],
+    ["Pantalla de inicio"],
+    [`Hora: ${SIM.hora24 ? "24 horas (19:30)" : "12 horas (7:30 PM)"}`, () => SIM.hora24 = !SIM.hora24],
+    [`Temperatura: ${SIM.fahr ? "°F" : "°C"}`, () => SIM.fahr = !SIM.fahr],
+    [`Saludo del mes: ${siNo(SIM.saludo)}`, () => SIM.saludo = !SIM.saludo],
+    [`Viento y nubes: ${siNo(SIM.detalles)}`, () => SIM.detalles = !SIM.detalles],
+    ["Apps"],
+    [`Orden: ${SIM.ordenUso ? "las más usadas primero" : "por nombre (A-Z)"}`, () => SIM.ordenUso = !SIM.ordenUso],
+    [`Ocultar del carrusel: ${APPS[ui.indice]} (${SIM.ocultas.has(APPS[ui.indice]) ? "oculta" : "visible"})`,
+      () => { const a = APPS[ui.indice]; SIM.ocultas.has(a) ? SIM.ocultas.delete(a) : SIM.ocultas.add(a); }],
+    ["Clima"],
+    [`Ubicación: ${lugar.nombre} (se cambia con «Buscar» arriba)`, () => $("#vCiudad")?.focus()],
+    ["Botón Inicio del control"],
+    ["Inicio abre este launcher: SÍ", null],
+    ["Anuncios y actualizaciones de Fire TV"],
+    ["Abrir ajustes de Fire TV (en la TV abre la configuración de Amazon)", null],
+    ["Modo de prueba"],
+    ["Mes, hora y clima: use las listas de arriba del simulador", null],
+  ];
+}
+const ENTRADAS_SIM = ["⎆  HDMI 1", "⎆  HDMI 2", "⎆  HDMI 3", "Ir al inicio de Amazon (TV en vivo, ajustes de Amazon)"];
+
 // ---- estado del "control remoto"
-const ui = { indice: 0, pos: 0, zona: "carrusel", boton: 1, cambio: -100, dir: 1, abriendo: -1, abrirIni: 0, msg: "", msgHasta: 0 };
+const ui = { pantalla: "inicio", sel: 0, indice: 0, pos: 0, zona: "carrusel", boton: 1, cambio: -100, dir: 1, abriendo: -1, abrirIni: 0, msg: "", msgHasta: 0 };
 const lienzo = $("#lienzo");
 lienzo.addEventListener("keydown", e => {
   const t = performance.now() / 1000;
   if (ui.abriendo >= 0) return;
-  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"].includes(e.key)) e.preventDefault();
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter","Backspace","Escape"].includes(e.key)) e.preventDefault();
+  if (ui.pantalla !== "inicio") return teclaPantalla(e, t);
   if (ui.zona === "carrusel") {
     if (e.key === "ArrowLeft" && ui.indice > 0) { ui.indice--; ui.cambio = t; ui.dir = -1; }
-    if (e.key === "ArrowRight" && ui.indice < APPS.length - 1) { ui.indice++; ui.cambio = t; ui.dir = 1; }
+    if (e.key === "ArrowRight" && ui.indice < appsCarrusel().length - 1) { ui.indice++; ui.cambio = t; ui.dir = 1; }
     if (e.key === "ArrowDown") ui.zona = "botones";
     if (e.key === "Enter") { ui.abriendo = ui.indice; ui.abrirIni = t; }
   } else {
     if (e.key === "ArrowLeft") ui.boton = Math.max(0, ui.boton - 1);
     if (e.key === "ArrowRight") ui.boton = Math.min(2, ui.boton + 1);
     if (e.key === "ArrowUp") ui.zona = "carrusel";
-    if (e.key === "Enter") { ui.msg = ["Abriría «Todas las apps»", "Abriría «Ajustes»", "Abriría el inicio de Amazon (entradas HDMI)"][ui.boton]; ui.msgHasta = t + 2.5; }
+    if (e.key === "Enter") { ui.pantalla = ["todas", "ajustes", "entradas"][ui.boton]; ui.sel = ui.pantalla === "ajustes" ? 1 : 0; }
   }
 });
+function aviso(texto, t) { ui.msg = texto; ui.msgHasta = t + 2.5; }
+function teclaPantalla(e, t) {
+  if (e.key === "Backspace" || e.key === "Escape") { ui.pantalla = "inicio"; return; }
+  if (ui.pantalla === "todas") {
+    const cols = { CHICO: 7, MEDIANO: 6, GRANDE: 5 }[SIM.apps], n = appsOrdenadas().length;
+    const mov = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    if (mov) {
+      if (ui.sel === -1) { if (e.key === "ArrowDown") ui.sel = 0; }       // desde "← Volver" baja a la cuadrícula
+      else { const s = ui.sel + mov; if (s < 0) { if (e.key === "ArrowUp") ui.sel = -1; } else if (s < n) ui.sel = s; }
+    }
+    if (e.key === "Enter") ui.sel === -1 ? ui.pantalla = "inicio" : aviso(`Abriría «${appsOrdenadas()[ui.sel]}»`, t);
+  } else if (ui.pantalla === "ajustes") {
+    const ops = opcionesAjustes(); let s = ui.sel;
+    const paso = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (paso) { do { s += paso; } while (s >= 0 && s < ops.length && ops[s].length === 1); if (s >= -1 && s < ops.length) ui.sel = s; }
+    if (e.key === "Enter") { if (ui.sel === -1) ui.pantalla = "inicio"; else if (ops[ui.sel][1]) ops[ui.sel][1](); else aviso("Esto solo funciona en la TV", t); }
+  } else if (ui.pantalla === "entradas") {
+    if (e.key === "ArrowDown") ui.sel = Math.min(ENTRADAS_SIM.length - 1, ui.sel + 1);
+    if (e.key === "ArrowUp") ui.sel = Math.max(-1, ui.sel - 1);
+    if (e.key === "Enter") ui.sel === -1 ? ui.pantalla = "inicio" : aviso(ui.sel < 3 ? `Cambiaría a ${ENTRADAS_SIM[ui.sel].slice(3)}` : "Abriría el inicio de Amazon", t);
+  }
+}
+function appsOrdenadas() { return SIM.ordenUso ? APPS : [...APPS].sort((a, b) => a.localeCompare(b, "es")); }
+function appsCarrusel() { const l = appsOrdenadas().filter(a => !SIM.ocultas.has(a)); return l.length ? l : ["(sin apps)"]; }
 
 function interp(tabla, d) { const a = Math.min(Math.abs(d), tabla.length - 1.001), i = Math.floor(a); return tabla[i] + (tabla[i + 1] - tabla[i]) * (a - i); }
 const POS = [0, 178, 318, 430, 520], ESC = [1, 0.8, 0.66, 0.55, 0.47];
@@ -396,7 +457,8 @@ function dibujar(ms) {
   if (!tema) { requestAnimationFrame(dibujar); return; }
   const d = ahoraVista(), mo = $("#vHora").value === "auto" ? momentoDe(d) : $("#vHora").value;
   const efectos = $("#vEfectos").value, clima = climaVista();
-  const fuente = tema.fuente || "lobster", acento = tema.acento || "#fff";
+  const fuente = SIM.fuente === "sistema" ? '"Segoe UI"' : (SIM.fuente || tema.fuente || "lobster"), acento = tema.acento || "#fff";
+  const L = SIM_TAM[SIM.letra], fz = n => n * DP * L; // Ajustes → Tamaño de letra
   // carrusel: deslizamiento suave hacia el índice (≈ 320 ms)
   ui.pos += (ui.indice - ui.pos) * Math.min(1, dt * 10);
 
@@ -405,36 +467,39 @@ function dibujar(ms) {
   const f = img(tema.fondos?.[mo]); if (f) g.drawImage(f, 0, 0, W, H);
   // 2) clima y partículas
   capaClima(g, t, clima, mo, tema, efectos);
+  if (ui.pantalla !== "inicio") { pantallaSecundaria(g, t, tema, fuente, acento, fz); requestAnimationFrame(dibujar); return; }
   // 3) interfaz
   const px = 48 * DP, py = 22 * DP;
   sombraTexto(g); g.textBaseline = "top"; g.textAlign = "left";
-  g.fillStyle = acento; g.font = `${24 * DP}px ${fuente}`; g.fillText(tema.saludo || "¡Hola!", px, py);
-  g.fillStyle = "#fff"; g.font = `${60 * DP}px ${fuente}`; const hora = horaDoce(d); g.fillText(hora, px, py + 34 * DP);
+  g.fillStyle = acento; g.font = `${fz(24)}px ${fuente}`; if (SIM.saludo) g.fillText(tema.saludo || "¡Hola!", px, py);
+  g.fillStyle = "#fff"; g.font = `${fz(60)}px ${fuente}`; const hora = SIM.hora24 ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}` : horaDoce(d);
+  const yh = py + (SIM.saludo ? 34 * DP * L : 0); g.fillText(hora, px, yh);
   const wh = g.measureText(hora).width; sinSombra(g);
-  g.fillStyle = acento; g.globalAlpha = 0.8; g.fillRect(px + wh + 16 * DP, py + 52 * DP, 2 * DP, 52 * DP); g.globalAlpha = 1; sombraTexto(g);
+  g.fillStyle = acento; g.globalAlpha = 0.8; g.fillRect(px + wh + 16 * DP, yh + 18 * DP * L, 2 * DP, 52 * DP * L); g.globalAlpha = 1; sombraTexto(g);
   const dia = d.toLocaleDateString("es-MX", { weekday:"long" }), fecha = d.toLocaleDateString("es-MX", { day:"numeric", month:"long" });
-  g.font = `${22 * DP}px ${fuente}`; g.fillStyle = acento; g.fillText(dia[0].toUpperCase() + dia.slice(1), px + wh + 34 * DP, py + 50 * DP);
-  g.fillStyle = "#fff"; g.fillText(fecha, px + wh + 34 * DP, py + 78 * DP);
+  g.font = `${fz(22)}px ${fuente}`; g.fillStyle = acento; g.fillText(dia[0].toUpperCase() + dia.slice(1), px + wh + 34 * DP, yh + 16 * DP * L);
+  g.fillStyle = "#fff"; g.fillText(fecha, px + wh + 34 * DP, yh + 44 * DP * L);
   g.textAlign = "right"; const xr = W - px;
   if (clima) {
-    g.font = `${32 * DP}px "Segoe UI Emoji", "Segoe UI"`; g.fillStyle = "#fff"; g.fillText(`${EMOJI[clima.tipo]} ${clima.temp}°C`, xr, py);
-    g.font = `${15 * DP}px "Segoe UI"`; g.fillText(`${TEXTO[clima.tipo]} · ${lugar.nombre}`, xr, py + 46 * DP);
-    g.font = `${12 * DP}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.8)"; g.fillText(`Viento ${Math.round(clima.viento)} km/h · Nubes ${clima.nub}%`, xr, py + 68 * DP);
+    const grados = SIM.fahr ? `${Math.round(clima.temp * 9 / 5 + 32)}°F` : `${clima.temp}°C`;
+    g.font = `${fz(32)}px "Segoe UI Emoji", "Segoe UI"`; g.fillStyle = "#fff"; g.fillText(`${EMOJI[clima.tipo]} ${grados}`, xr, py);
+    g.font = `${fz(15)}px "Segoe UI"`; g.fillText(`${TEXTO[clima.tipo]} · ${lugar.nombre}`, xr, py + 46 * DP * L);
+    g.font = `${fz(12)}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.8)"; if (SIM.detalles) g.fillText(`Viento ${Math.round(clima.viento)} km/h · Nubes ${clima.nub}%`, xr, py + 68 * DP * L);
   }
   // título de la app enfocada
-  g.textAlign = "center"; g.fillStyle = acento; g.font = `${34 * DP}px ${fuente}`; g.fillText(APPS[ui.indice], W / 2, 159 * DP);
-  g.font = `${13 * DP}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${tema.titulo} · OK para abrir`, W / 2, 203 * DP);
+  g.textAlign = "center"; g.fillStyle = acento; g.font = `${fz(34)}px ${fuente}`; g.fillText(appsCarrusel()[ui.indice] || "", W / 2, 159 * DP);
+  g.font = `${fz(13)}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${tema.titulo} · OK para abrir`, W / 2, 203 * DP);
   sinSombra(g);
   carrusel(g, t, tema, efectos);
   // botones
-  const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas"]; g.font = `500 ${17 * DP}px "Segoe UI"`;
+  const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas"]; g.font = `500 ${fz(17)}px "Segoe UI"`;
   const anchos = bots.map(b => g.measureText(b).width + 40 * DP), total = anchos.reduce((a, b) => a + b) + 40 * DP;
   let bx = (W - total) / 2; const by = 478 * DP;
   bots.forEach((b, i) => {
-    const foco = ui.zona === "botones" && ui.boton === i, s = foco ? 1.06 : 1, w = anchos[i] * s, h = 40 * DP * s, x = bx + (anchos[i] - w) / 2, y = by + (40 * DP - h) / 2;
+    const foco = ui.zona === "botones" && ui.boton === i, s = foco ? 1.06 : 1, w = anchos[i] * s, h = 40 * DP * L * s, x = bx + (anchos[i] - w) / 2, y = by + (40 * DP * L - h) / 2;
     g.fillStyle = foco ? acento : "rgba(0,0,0,0.35)"; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
     g.strokeStyle = "rgba(255,255,255,0.4)"; g.lineWidth = 2; g.stroke();
-    g.fillStyle = foco ? "#000" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, bx + anchos[i] / 2, by + 20 * DP);
+    g.fillStyle = foco ? "#000" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, bx + anchos[i] / 2, by + 20 * DP * L);
     bx += anchos[i] + 20 * DP;
   });
   if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.75)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
@@ -443,8 +508,66 @@ function dibujar(ms) {
   requestAnimationFrame(dibujar);
 }
 
+// Botón redondo como BotonTexto de la app. Devuelve el ancho.
+function botonSim(g, texto, x, y, foco, acento, fz, centro = false) {
+  g.font = `500 ${fz(17)}px "Segoe UI"`; const w = g.measureText(texto).width + 40 * DP, h = 40 * DP * (fz(1) / DP);
+  const s = foco ? 1.06 : 1, x0 = (centro ? x - w / 2 : x) - (w * s - w) / 2, y0 = y - (h * s - h) / 2;
+  g.fillStyle = foco ? acento : "rgba(0,0,0,0.33)"; g.beginPath(); g.roundRect(x0, y0, w * s, h * s, h * s / 2); g.fill();
+  g.strokeStyle = "rgba(255,255,255,0.4)"; g.lineWidth = 2; g.stroke();
+  g.fillStyle = foco ? "#000" : "#fff"; g.textAlign = "left"; g.textBaseline = "middle";
+  g.fillText(texto, x0 + 20 * DP * s, y0 + h * s / 2); return w;
+}
+function pantallaSecundaria(g, t, tema, fuente, acento, fz) {
+  const px = 48 * DP, foco = document.activeElement === lienzo;
+  if (ui.pantalla === "todas") {
+    g.fillStyle = "rgba(0,0,0,0.69)"; g.fillRect(0, 0, W, H);
+    g.textBaseline = "top"; g.textAlign = "left"; sombraTexto(g);
+    g.fillStyle = acento; g.font = `${fz(36)}px ${fuente}`; g.fillText("Todas las apps", px, 24 * DP); sinSombra(g);
+    botonSim(g, "← Volver", W - px - 150 * DP, 26 * DP, foco && ui.sel === -1, "#fff", fz);
+    const lista = appsOrdenadas(), cols = { CHICO: 7, MEDIANO: 6, GRANDE: 5 }[SIM.apps];
+    const gx = 24 * DP, ancho = (W - 2 * px - 16 * DP - gx * (cols - 1)) / cols, alto = ancho * 9 / 16, top = 90 * DP;
+    lista.forEach((a, i) => {
+      const c = i % cols, f = Math.floor(i / cols), x = px + 8 * DP + c * (ancho + gx), y = top + f * (alto + 44 * DP);
+      const sel = foco && ui.sel === i, s = sel ? 1.1 : 1, w = ancho * s, h = alto * s, x0 = x - (w - ancho) / 2, y0 = y - (h - alto) / 2;
+      g.save(); g.beginPath(); g.roundRect(x0, y0, w, h, 12 * DP); g.clip(); g.drawImage(ICONOS[a].banner, x0, y0, w, h); g.restore();
+      if (sel) { g.strokeStyle = "#fff"; g.lineWidth = 3 * DP; g.beginPath(); g.roundRect(x0, y0, w, h, 12 * DP); g.stroke(); }
+      g.fillStyle = sel ? "#fff" : "rgba(255,255,255,0.75)"; g.font = `${fz(14)}px "Segoe UI"`; g.textAlign = "center"; g.textBaseline = "top";
+      g.fillText(a + (SIM.ocultas.has(a) ? " (oculta del carrusel)" : ""), x + ancho / 2, y + alto + 8 * DP);
+    });
+  } else {
+    g.fillStyle = "#0B1D3A"; g.fillRect(0, 0, W, H);
+    const ajustes = ui.pantalla === "ajustes", px2 = 64 * DP;
+    g.textBaseline = "top"; g.textAlign = "left"; g.fillStyle = "#fff"; g.font = `bold ${fz(36)}px "Segoe UI"`;
+    g.fillText(ajustes ? "Ajustes" : "Entradas", px2, 32 * DP);
+    botonSim(g, "← Volver", W - px2 - 150 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz);
+    let y = 100 * DP;
+    const filas = ajustes ? opcionesAjustes() : [["Elija una entrada"], ...ENTRADAS_SIM.map(e => [e, true])];
+    // desplazamiento: que la opción elegida siempre se vea (como verticalScroll en la app)
+    const alturas = filas.map(f => f.length === 1 ? 46 * DP * (fz(1) / DP) : 52 * DP * (fz(1) / DP));
+    const idx = ajustes ? ui.sel : ui.sel + 1; let yo = 0;
+    for (let i = 0; i < Math.max(0, idx); i++) yo += alturas[i];
+    const desplaz = Math.max(0, yo - (H - 260 * DP)); y -= desplaz;
+    filas.forEach((f, i) => {
+      if (y > -60 && y < H) {
+        if (f.length === 1) { g.fillStyle = "#fff"; g.font = `${fz(22)}px "Segoe UI"`; g.textBaseline = "top"; g.fillText(f[0], px2, y + 12 * DP); }
+        else botonSim(g, f[0], px2, y, foco && idx === i, "#fff", fz);
+      }
+      y += alturas[i];
+    });
+    g.fillStyle = "#0B1D3A"; g.fillRect(0, H - 56 * DP, W, 56 * DP); // franja fija para la ayuda
+    g.fillStyle = "rgba(255,255,255,0.6)"; g.font = `${fz(14)}px "Segoe UI"`; g.textBaseline = "bottom";
+    g.fillText(ajustes ? "↑ ↓ para moverse · Enter cambia la opción · Esc o Retroceso = Volver" :
+      "En la TV aparecen las entradas reales de su TV · Esc o Retroceso = Volver", px2, H - 20 * DP);
+  }
+  if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.8)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
+    g.fillStyle = "#fff"; g.font = "40px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ui.msg, W / 2, H / 2); }
+  g.textBaseline = "top"; g.textAlign = "left";
+}
+
 function carrusel(g, t, tema, efectos) {
-  const top = 221 * DP, dec = tema.decoracion || {}, colgar = dec.movimiento === "colgar";
+  const top = 221 * DP_BASE + 40 * DP_BASE * (1 - SIM_TAM[SIM.apps]);
+  const DP = DP_BASE * SIM_TAM[SIM.apps], AN = 150 * DP, AL = 175 * DP; // Ajustes → Tamaño de apps
+  const dec = tema.decoracion || {}, colgar = dec.movimiento === "colgar";
   const yC = 14 * DP, comba = 28 * DP;
   const cuerda = x => { const u = Math.max(-1, Math.min(1, (x - W / 2) / (W / 2))); return top + yC + comba * (1 - u * u); };
   if (colgar && dec.cuerda) {
@@ -458,7 +581,8 @@ function carrusel(g, t, tema, efectos) {
   }
   const decos = (dec.imagenes || []).map(img);
   const v = dec.ventana || { forma:"circulo", x:0.5, y:0.5, r:0.25 };
-  const desde = Math.max(0, ui.indice - 5), hasta = Math.min(APPS.length - 1, ui.indice + 5);
+  const LISTA = appsCarrusel(); if (ui.indice > LISTA.length - 1) ui.indice = LISTA.length - 1;
+  const desde = Math.max(0, ui.indice - 5), hasta = Math.min(LISTA.length - 1, ui.indice + 5);
   const orden = []; for (let i = desde; i <= hasta; i++) orden.push(i); orden.sort((a, b) => Math.abs(b - ui.indice) - Math.abs(a - ui.indice));
   const enfocado = ui.zona === "carrusel" && document.activeElement === lienzo;
   for (const i of orden) {
@@ -480,7 +604,7 @@ function carrusel(g, t, tema, efectos) {
         case "temblar": rot += Math.sin(p * 70) * 13 * (1 - p); break;
         default: esc *= 1 + 0.7 * p; a *= 1 - p * 0.8;
       }
-      if (t - ui.abrirIni > 0.85) { ui.abriendo = -1; ui.msg = `Abriría «${APPS[i]}»`; ui.msgHasta = t + 1.5; }
+      if (t - ui.abrirIni > 0.85) { ui.abriendo = -1; ui.msg = `Abriría «${LISTA[i]}»`; ui.msgHasta = t + 1.5; }
     }
     g.save();
     g.globalAlpha = a;
@@ -492,10 +616,10 @@ function carrusel(g, t, tema, efectos) {
       gr.addColorStop(0, hexAlfa(tema.acento || "#ffffff", 0.7)); gr.addColorStop(1, "transparent");
       g.fillStyle = gr; g.beginPath(); g.arc(AN / 2, AL / 2, AN * 0.75, 0, 7); g.fill();
     }
-    const deco = decos.length ? decos[hashPaquete(APPS[i]) % decos.length] : null;
+    const deco = decos.length ? decos[hashPaquete(LISTA[i]) % decos.length] : null;
     if (deco) g.drawImage(deco, 0, 0, AN, AL);
     else if (!(dec.imagenes || []).length) { g.fillStyle = tema.acento || "#888"; g.beginPath(); g.roundRect(0, 0, AN, AL, 40); g.fill(); }
-    const ic = iconos[i];
+    const ic = ICONOS[LISTA[i]] || ICONOS[APPS[0]];
     if (v.forma === "rect") {
       g.save(); g.beginPath(); g.roundRect(AN * v.x, AL * v.y, AN * v.w, AL * v.h, 10); g.clip();
       g.drawImage(ic.banner, AN * v.x, AL * v.y, AN * v.w, AL * v.h); g.restore();
@@ -833,6 +957,8 @@ $("#eReemplazar").onclick = () => guardarEditor(true);
   if (q.get("viento")) $("#vVie").value = q.get("viento");
   if (q.get("efectos")) $("#vEfectos").value = q.get("efectos");
   if (q.get("paquete")) $("#vPaquete").value = q.get("paquete");
+  if (q.get("pantalla")) { ui.pantalla = q.get("pantalla"); ui.sel = ui.pantalla === "ajustes" ? 1 : 0; lienzo.focus(); }
+  if (q.get("tamano")) SIM.letra = SIM.apps = q.get("tamano").toUpperCase();
   $("#vNub").oninput();
   const h = location.hash.slice(1); if (h && document.querySelector(`nav button[data-p="${h}"]`)) irA(h);
   cargarEstado(); setInterval(cargarEstado, 4000);

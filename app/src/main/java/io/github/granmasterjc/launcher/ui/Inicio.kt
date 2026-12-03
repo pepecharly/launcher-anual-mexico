@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,6 +50,7 @@ import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import io.github.granmasterjc.launcher.datos.Ajustes
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
 import io.github.granmasterjc.launcher.datos.Efectos
@@ -78,13 +78,14 @@ fun PantallaInicio(
     momento: MomentoDia,
     efectos: Efectos,
     activo: Boolean,
+    ajustes: Ajustes,
     onAbrirApp: (AppEntrada) -> Unit,
     onAjustes: () -> Unit,
     onTodas: () -> Unit,
     onEntradas: () -> Unit,
 ) {
     val context = LocalContext.current
-    val fuente = remember(tema.fuente) { FontFamily(Font(tema.fuente)) }
+    val fuente = remember(tema.fuente) { familia(tema.fuente) }
     val acento = Color(tema.acento)
     var indice by rememberSaveable { mutableIntStateOf(0) }
     if (indice > apps.lastIndex && apps.isNotEmpty()) indice = apps.lastIndex
@@ -107,7 +108,7 @@ fun PantallaInicio(
         CapaClima(clima, momento, tema, efectos, tiempo)
 
         Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 22.dp)) {
-            BarraSuperior(tema, fuente, acento, clima, ciudad, ahora)
+            BarraSuperior(tema, fuente, acento, clima, ciudad, ahora, ajustes)
             Spacer(Modifier.weight(1f))
             // Nombre de la app enfocada, con la letra del mes.
             val enfocada = apps.getOrNull(indice)
@@ -122,11 +123,13 @@ fun PantallaInicio(
                 style = TextStyle(fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f), shadow = SOMBRA),
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             )
-            Carrusel(
-                apps = apps, indice = indice, onIndice = { indice = it }, tema = tema, decos = decos,
-                tiempo = tiempo, efectos = efectos, focusRequester = focoCarrusel,
-                onAbrir = onAbrirApp,
-            )
+            EscalaTodo(ajustes.tamanoApps.factor) {
+                Carrusel(
+                    apps = apps, indice = indice, onIndice = { indice = it }, tema = tema, decos = decos,
+                    tiempo = tiempo, efectos = efectos, focusRequester = focoCarrusel,
+                    onAbrir = onAbrirApp,
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
                 BotonTexto("▦  Todas las apps", onTodas, acento = acento)
                 BotonTexto("⚙  Ajustes", onAjustes, acento = acento)
@@ -139,13 +142,16 @@ fun PantallaInicio(
 @Composable
 private fun BarraSuperior(
     tema: TemaMes, fuente: FontFamily, acento: Color, clima: Clima?, ciudad: String, ahora: LocalDateTime,
+    ajustes: Ajustes,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         Column {
-            Text(tema.saludo.ifBlank { saludoHora(ahora) },
-                style = TextStyle(fontFamily = fuente, fontSize = 24.sp, color = acento, shadow = SOMBRA))
+            if (ajustes.mostrarSaludo) {
+                Text(tema.saludo.ifBlank { saludoHora(ahora) },
+                    style = TextStyle(fontFamily = fuente, fontSize = 24.sp, color = acento, shadow = SOMBRA))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(horaDoce(ahora), style = TextStyle(fontFamily = fuente, fontSize = 60.sp, color = Color.White, shadow = SOMBRA))
+                Text(if (ajustes.hora24) horaVeinticuatro(ahora) else horaDoce(ahora), style = TextStyle(fontFamily = fuente, fontSize = 60.sp, color = Color.White, shadow = SOMBRA))
                 Box(Modifier.padding(horizontal = 16.dp).width(2.dp).height(52.dp).background(acento.copy(alpha = 0.8f)))
                 Column {
                     Text(ahora.format(FORMATO_DIA).replaceFirstChar { it.titlecase(ES_MX) },
@@ -158,10 +164,13 @@ private fun BarraSuperior(
         Spacer(Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End) {
             if (clima != null) {
-                Text("${clima.emoji} ${clima.temperatura}°C", style = TextStyle(fontSize = 32.sp, color = Color.White, shadow = SOMBRA))
+                val grados = if (ajustes.fahrenheit) "${Math.round(clima.temperatura * 9 / 5.0 + 32)}°F" else "${clima.temperatura}°C"
+                Text("${clima.emoji} $grados", style = TextStyle(fontSize = 32.sp, color = Color.White, shadow = SOMBRA))
                 Text("${clima.tipo.texto} · $ciudad", style = TextStyle(fontSize = 15.sp, color = Color.White, shadow = SOMBRA))
-                Text("Viento ${clima.viento.toInt()} km/h · Nubes ${clima.nubosidad}%",
-                    style = TextStyle(fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f), shadow = SOMBRA))
+                if (ajustes.detallesClima) {
+                    Text("Viento ${clima.viento.toInt()} km/h · Nubes ${clima.nubosidad}%",
+                        style = TextStyle(fontSize = 12.sp, color = Color.White.copy(alpha = 0.8f), shadow = SOMBRA))
+                }
             } else {
                 Text("Clima · $ciudad", style = TextStyle(fontSize = 15.sp, color = Color.White.copy(alpha = 0.7f), shadow = SOMBRA))
             }
@@ -181,13 +190,16 @@ fun horaDoce(t: LocalDateTime): String {
     return String.format(Locale.US, "%d:%02d %s", if (h == 0) 12 else h, t.minute, if (t.hour < 12) "AM" else "PM")
 }
 
+/** Hora de 24 horas, por ejemplo "19:05". */
+fun horaVeinticuatro(t: LocalDateTime): String = String.format(Locale.US, "%d:%02d", t.hour, t.minute)
+
 /** "Todas las apps": cuadrícula con el fondo del mes. */
 @Composable
 fun PantallaTodas(
-    apps: List<AppEntrada>, tema: TemaMes, momento: MomentoDia, efectos: Efectos,
+    apps: List<AppEntrada>, tema: TemaMes, momento: MomentoDia, efectos: Efectos, columnas: Int,
     onAbrirApp: (AppEntrada) -> Unit, onVolver: () -> Unit,
 ) {
-    val fuente = remember(tema.fuente) { FontFamily(Font(tema.fuente)) }
+    val fuente = remember(tema.fuente) { familia(tema.fuente) }
     Box(Modifier.fillMaxSize()) {
         FondoTema(tema.fondo(momento), efectos)
         Box(Modifier.fillMaxSize().background(Color(0xB0000000)))
@@ -198,19 +210,19 @@ fun PantallaTodas(
                 BotonTexto("← Volver", onVolver)
             }
             Spacer(Modifier.height(8.dp))
-            CuadriculaApps(apps, onAbrirApp)
+            CuadriculaApps(apps, columnas, onAbrirApp)
         }
     }
 }
 
 @Composable
-private fun CuadriculaApps(apps: List<AppEntrada>, onAbrirApp: (AppEntrada) -> Unit) {
+private fun CuadriculaApps(apps: List<AppEntrada>, columnas: Int, onAbrirApp: (AppEntrada) -> Unit) {
     val primero = remember { FocusRequester() }
     LaunchedEffect(apps.isNotEmpty()) {
         if (apps.isNotEmpty()) runCatching { primero.requestFocus() }
     }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(5),
+        columns = GridCells.Fixed(columnas),
         contentPadding = PaddingValues(vertical = 16.dp, horizontal = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),

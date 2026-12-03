@@ -126,7 +126,9 @@ object Temas {
         def
     }
 
-    private fun fuente(nombre: String?): Int = when (nombre) {
+    /** Recurso de la letra por su nombre. 0 = letra sencilla del sistema. */
+    fun fuente(nombre: String?): Int = when (nombre) {
+        "sistema" -> 0
         "navidena" -> R.font.navidena
         "pacifico" -> R.font.pacifico
         "creepster" -> R.font.creepster
