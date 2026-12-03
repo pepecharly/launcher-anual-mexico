@@ -53,3 +53,19 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - incluye armeabi-v7a.
 
 **Siguiente paso:** instalarlo en la TV desde el proyecto WiFi y probar el control, el clima y el botón Inicio.
+
+## 03-dic-2026: Imágenes de ejemplo y editor en el monitor
+
+1. Se agregó `herramientas/monitor/generar_ejemplos.py`. Dibuja con código (usa Pillow) el paquete público `temas/ejemplos`:
+   - 6 fondos de 1920×1080, de 57 a 148 KB cada uno: Navidad, Día de Muertos, Fiestas patrias, Primavera, Halloween y Verano;
+   - `para-ajustar-4x3-grande`, que mide mal a propósito, para practicar con el editor.
+2. Cambios en el monitor:
+   - **Imágenes:** una guía de qué imagen se necesita (medida, formato, peso, memoria de la TV, zonas que se tapan y derechos de autor).
+   - **Vista previa:** el fondo "Ejemplo según el mes".
+   - **Editor**, una pestaña nueva:
+     - llenar la pantalla o mostrar la imagen completa;
+     - mover y acercar con el mouse;
+     - brillo, contraste, color, oscurecer, desenfocar y espejo;
+     - guías de dónde quedan la hora y las apps;
+     - calidad JPG con el peso del resultado.
+     Guarda la imagen en 1920×1080, como imagen nueva o reemplazando la original.

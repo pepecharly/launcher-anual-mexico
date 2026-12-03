@@ -39,7 +39,12 @@ python herramientas/monitor/monitor.py     # abre http://127.0.0.1:8765
 
 - **Estado:** fases del plan, APK compilados, Docker, Git y un botón para compilar.
 - **Vista previa:** hora, fecha, clima real y fondo, con las mismas medidas que la app.
-- **Imágenes:** subir imágenes a un paquete de tema. Los paquetes **públicos** van en `temas/`; los **privados** (con derechos de autor) van en `themes-private/`, que nunca se sube.
+- **Imágenes:** subir imágenes a un paquete de tema y ver qué medida y peso se necesitan.
+- **Editor:** recortar, mover, acercar, aclarar u oscurecer una imagen y guardarla en 1920×1080.
+
+El paquete `temas/ejemplos` trae fondos de ejemplo dibujados con código (`herramientas/monitor/generar_ejemplos.py`).
+
+Los paquetes **públicos** van en `temas/`; los **privados** (con derechos de autor) van en `themes-private/`, que nunca se sube.
 
 ## Contribuir
 

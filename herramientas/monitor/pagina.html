@@ -44,6 +44,7 @@
     <button data-p="estado" class="activo">Estado</button>
     <button data-p="vista">Vista previa</button>
     <button data-p="imagenes">Imágenes</button>
+    <button data-p="editor">Editor</button>
   </nav>
   <span class="suave" id="actualizado" style="margin-left:auto"></span>
 </header>
@@ -86,7 +87,7 @@
     <div><label>Ubicación del clima</label>
       <input id="vBuscar" placeholder="Ciudad o alcaldía" size="18"> <button class="sec" id="bBuscar">Buscar</button>
       <select id="vLugares" style="display:none"></select></div>
-    <div><label>Fondo personalizado</label><select id="vFondo"><option value="">Dibujado (Fase 1)</option></select></div>
+    <div><label>Fondo</label><select id="vFondo"></select></div>
   </div>
   <canvas id="lienzo" width="1920" height="1080"></canvas>
   <p class="suave">Vista aproximada de la pantalla de inicio en una TV de 1920×1080, con las medidas del código de la Fase 1.
@@ -96,6 +97,19 @@
 
 <!-- ============================== IMÁGENES ============================== -->
 <section class="pestana" id="imagenes">
+  <div class="tarjeta" style="margin-bottom:18px">
+    <h2>Qué imagen se necesita (fondo de pantalla)</h2>
+    <table>
+      <tr><th style="width:170px">Medida</th><td><b>1920 × 1080 píxeles</b>, horizontal (16:9). Si no mide eso, ajústela en la pestaña <b>Editor</b>.</td></tr>
+      <tr><th>Formato</th><td><b>JPG</b> (lo mejor para fotos y dibujos). También sirve WEBP. Use PNG solo si ya la tiene así: los fondos no necesitan transparencia y el PNG pesa más.</td></tr>
+      <tr><th>Peso del archivo</th><td>Ideal: <b>menos de 300 KB</b>. Máximo recomendado: 1 MB. El monitor acepta hasta 20 MB, pero el Editor la puede reducir.</td></tr>
+      <tr><th>Por qué importa</th><td>La TV tiene casi siempre menos de 100 MB libres. En pantalla, una imagen de 1920×1080 ocupa unos 8 MB de memoria, sin importar lo que pese el archivo. Una de 4K ocupa unos 33 MB y puede volver lenta la TV o cerrar el launcher.</td></tr>
+      <tr><th>Qué se tapa</th><td>Arriba, la franja de unos 230 px lleva la hora, la fecha y el clima. El centro queda cubierto por las apps. Lo que más se ve es la <b>parte de abajo y los costados</b>. Active <b>"Guías del launcher"</b> en el Editor para verlo.</td></tr>
+      <tr><th>Contenido</th><td>Sin texto ni logotipos. Que no sea muy clara: las letras son blancas. El launcher la oscurece un 25 %, y en el Editor puede oscurecerla más.</td></tr>
+      <tr><th>Derechos de autor</th><td>Imágenes de anime, películas o marcas (One Piece, etc.): solo en un paquete <b>Privado</b>. Nunca se suben a GitHub.</td></tr>
+    </table>
+    <p class="suave">El paquete <b>ejemplos</b> tiene fondos dibujados con código para ver cómo se vería. <code>para-ajustar-4x3-grande</code> mide mal a propósito: sirve para practicar con el Editor.</p>
+  </div>
   <div class="tarjeta">
     <h2>Paquetes de tema</h2>
     <p class="suave">
@@ -112,6 +126,41 @@
     <p class="suave">Recomendado: 1920×1080 o menos y menos de 1 MB por imagen. La TV tiene muy poca memoria libre.</p>
     <p id="iMensaje"></p>
     <div class="galeria" id="galeria"></div>
+  </div>
+</section>
+
+<!-- ============================== EDITOR ============================== -->
+<section class="pestana" id="editor">
+  <div class="controles">
+    <div><label>Imagen a ajustar</label><select id="eImagen"></select></div>
+    <div><label>Encuadre</label>
+      <select id="eModo"><option value="cubrir">Llenar la pantalla (recorta)</option><option value="completa">Imagen completa (bordes negros)</option></select></div>
+    <div><label><input type="checkbox" id="eGuias" checked> Guías del launcher</label>
+         <label><input type="checkbox" id="eEspejo"> Voltear (espejo)</label></div>
+    <div><button class="sec" id="eReset">Restablecer</button></div>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 300px; gap:18px; align-items:start">
+    <div>
+      <canvas id="eVisor" width="1920" height="1080" style="cursor:grab"></canvas>
+      <p class="suave">Arrastre la imagen con el mouse para moverla. La rueda del mouse acerca o aleja.
+        Las guías (rojo: hora y clima; azul: apps) solo se ven aquí; no se guardan en la imagen.</p>
+    </div>
+    <div class="tarjeta">
+      <h2>Ajustes</h2>
+      <div id="eDeslizadores"></div>
+      <hr style="border-color:var(--borde)">
+      <label>Calidad JPG: <span id="eCalVal"></span></label>
+      <input type="range" id="eCalidad" min="50" max="95" value="82" style="width:100%">
+      <p>Resultado: <b>1920 × 1080</b> · <b id="ePeso">—</b></p>
+      <p class="suave" id="eOriginal"></p>
+      <label>Guardar como</label>
+      <input id="eNombre" style="width:100%">
+      <p style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="accion" id="eGuardar">Guardar como nueva</button>
+        <button class="sec" id="eReemplazar">Reemplazar la original</button>
+      </p>
+      <p id="eMensaje"></p>
+    </div>
   </div>
 </section>
 </main>
@@ -166,10 +215,15 @@ async function cargarPaquetes() {
   sel.innerHTML = paquetesCache.length ? paquetesCache.map(p => `<option value="${p.tipo}/${esc(p.nombre)}">${esc(p.nombre)} (${p.tipo})</option>`).join("")
                                        : "<option value=''>— cree un paquete —</option>";
   if ([...sel.options].some(o => o.value === previo)) sel.value = previo;
-  const fondo = $("#vFondo"), fPrev = fondo.value;
-  fondo.innerHTML = "<option value=''>Dibujado (Fase 1)</option>" + paquetesCache.flatMap(p =>
+  const opciones = paquetesCache.flatMap(p =>
     p.imagenes.map(i => `<option value="${esc(i.url)}">${esc(p.nombre)} / ${esc(i.nombre)}</option>`)).join("");
-  if ([...fondo.options].some(o => o.value === fPrev)) fondo.value = fPrev;
+  const fondo = $("#vFondo"), fPrev = fondo.value || "mes";
+  fondo.innerHTML = "<option value='mes'>Ejemplo según el mes</option><option value=''>Dibujado (Fase 1)</option>" + opciones;
+  fondo.value = [...fondo.options].some(o => o.value === fPrev) ? fPrev : "mes";
+  cambiarFondo();
+  const ed = $("#eImagen"), ePrev = ed.value;
+  ed.innerHTML = opciones || "<option value=''>— no hay imágenes —</option>";
+  if ([...ed.options].some(o => o.value === ePrev)) ed.value = ePrev; else cargarEnEditor();
   mostrarGaleria();
 }
 function paqueteActual() {
@@ -181,6 +235,9 @@ function mostrarGaleria() {
   $("#galeria").innerHTML = !p ? "" : p.imagenes.length ? p.imagenes.map(i => `
     <div class="foto"><img src="${esc(i.url)}" loading="lazy" onload="medir(this)">
       <div><span title="${esc(i.nombre)}">${esc(i.nombre)} · ${i.kb} KB <span class="dim"></span></span>
+        </div><div style="justify-content:flex-end">
+        <button class="sec" onclick="verEnVista('${esc(i.url)}')">Vista previa</button>
+        <button class="sec" onclick="abrirEditor('${esc(i.url)}')">Editar</button>
         <button class="sec" onclick="borrar('${esc(i.url)}')">Borrar</button></div></div>`).join("")
     : "<p class='suave'>Este paquete todavía no tiene imágenes.</p>";
 }
@@ -247,10 +304,128 @@ $("#bBuscar").onclick = async () => {
     await traerClima();
   };
 };
-$("#vFondo").onchange = () => {
-  const u = $("#vFondo").value; imgFondo = null;
-  if (u) { const im = new Image(); im.onload = () => imgFondo = im; im.src = u; }
-};
+// Ejemplo de fondo para cada mes (paquete temas/ejemplos).
+const EJEMPLO_MES = ["navidad-noche","primavera-dia","primavera-dia","primavera-dia","primavera-dia","verano-playa",
+  "verano-playa","verano-playa","fiestas-patrias","halloween","dia-de-muertos","navidad-noche"];
+let fondoCargado = null;
+function cambiarFondo() {
+  let u = $("#vFondo").value;
+  if (u === "mes") u = `/img/publico/ejemplos/${EJEMPLO_MES[+$("#vMes").value]}.jpg`;
+  if (u === fondoCargado) return;
+  fondoCargado = u; imgFondo = null;
+  if (u) { const im = new Image(); im.onload = () => { if (fondoCargado === u) imgFondo = im; }; im.src = u; }
+}
+$("#vFondo").onchange = cambiarFondo;
+$("#vMes").addEventListener("change", cambiarFondo);
+function irA(p) { document.querySelector(`nav button[data-p="${p}"]`).click(); }
+function verEnVista(url) { $("#vFondo").value = url; cambiarFondo(); irA("vista"); }
+function abrirEditor(url) { $("#eImagen").value = url; cargarEnEditor(); irA("editor"); }
+
+// ---------- editor de imágenes (todo en el navegador; el resultado se guarda como JPG 1920×1080)
+const SAL = document.createElement("canvas"); SAL.width = 1920; SAL.height = 1080;
+const AJUSTES = [ // id, texto, mín, máx, inicial, unidad
+  ["zoom", "Acercar", 100, 300, 100, "%"], ["brillo", "Brillo", 40, 160, 100, "%"],
+  ["contraste", "Contraste", 40, 160, 100, "%"], ["saturacion", "Color (saturación)", 0, 200, 100, "%"],
+  ["oscurecer", "Oscurecer (para leer mejor)", 0, 70, 0, "%"], ["desenfoque", "Desenfocar", 0, 12, 0, " px"],
+];
+const ed = { img:null, url:"", ox:0, oy:0, v:{} };
+$("#eDeslizadores").innerHTML = AJUSTES.map(([id, t, a, b, ini, u]) =>
+  `<label>${t}: <span id="eV_${id}">${ini}${u}</span></label><input type="range" id="eR_${id}" min="${a}" max="${b}" value="${ini}" style="width:100%">`).join("");
+function leerAjustes() { AJUSTES.forEach(([id, , , , , u]) => { ed.v[id] = +$("#eR_" + id).value; $("#eV_" + id).textContent = ed.v[id] + u; }); }
+function restablecer() { AJUSTES.forEach(([id, , , , ini]) => $("#eR_" + id).value = ini); ed.ox = ed.oy = 0; $("#eEspejo").checked = false; leerAjustes(); pintarEditor(); }
+function cargarEnEditor() {
+  const url = $("#eImagen").value; ed.img = null; ed.url = url;
+  if (!url) { pintarEditor(); return; }
+  const im = new Image();
+  im.onload = () => {
+    if (ed.url !== url) return;
+    ed.img = im;
+    const nombre = decodeURIComponent(url.split("/").pop()).replace(/\.[^.]+$/, "");
+    $("#eNombre").value = nombre.endsWith("-ajustada") ? nombre : nombre + "-ajustada";
+    const ok = im.naturalWidth === 1920 && im.naturalHeight === 1080;
+    $("#eOriginal").innerHTML = `Original: ${im.naturalWidth} × ${im.naturalHeight}` + (ok ? ' <span class="ok">✔ medida correcta</span>' : ' <span class="aviso">⚠ se ajustará a 1920 × 1080</span>');
+    restablecer();
+  };
+  im.src = url;
+}
+function escalaBase() {
+  const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
+  return $("#eModo").value === "cubrir" ? Math.max(1920 / iw, 1080 / ih) : Math.min(1920 / iw, 1080 / ih);
+}
+function limitar() { // en "llenar" no deja que aparezcan bordes negros
+  if (!ed.img || $("#eModo").value !== "cubrir") return;
+  const s = escalaBase() * ed.v.zoom / 100;
+  const mx = Math.max(0, (ed.img.naturalWidth * s - 1920) / 2), my = Math.max(0, (ed.img.naturalHeight * s - 1080) / 2);
+  ed.ox = Math.max(-mx, Math.min(mx, ed.ox)); ed.oy = Math.max(-my, Math.min(my, ed.oy));
+}
+function pintarSalida() {
+  const g = SAL.getContext("2d");
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none"; g.fillStyle = "#000"; g.fillRect(0, 0, 1920, 1080);
+  if (!ed.img) return;
+  limitar();
+  const s = escalaBase() * ed.v.zoom / 100, iw = ed.img.naturalWidth * s, ih = ed.img.naturalHeight * s;
+  g.filter = `brightness(${ed.v.brillo}%) contrast(${ed.v.contraste}%) saturate(${ed.v.saturacion}%) blur(${ed.v.desenfoque}px)`;
+  g.translate(960 + ed.ox, 540 + ed.oy); if ($("#eEspejo").checked) g.scale(-1, 1);
+  g.drawImage(ed.img, -iw / 2, -ih / 2, iw, ih);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none";
+  if (ed.v.oscurecer) { g.fillStyle = `rgba(0,0,0,${ed.v.oscurecer / 100})`; g.fillRect(0, 0, 1920, 1080); }
+}
+let temporizadorPeso = null;
+function pintarEditor() {
+  pintarSalida();
+  const g = $("#eVisor").getContext("2d");
+  g.drawImage(SAL, 0, 0);
+  if (!ed.img) { g.fillStyle = "#9aa6bf"; g.font = "40px Segoe UI"; g.fillText("Elija una imagen arriba o suba una en la pestaña Imágenes.", 200, 540); return; }
+  if ($("#eGuias").checked) { // mismas zonas que la vista previa
+    g.fillStyle = "rgba(255,60,60,0.25)"; g.fillRect(0, 0, 1920, 230);
+    g.fillStyle = "rgba(60,140,255,0.18)"; g.fillRect(96, 270, 1728, 810);
+    g.strokeStyle = "rgba(255,255,255,0.6)"; g.setLineDash([16, 12]); g.lineWidth = 3;
+    g.strokeRect(0, 0, 1920, 230); g.strokeRect(96, 270, 1728, 810); g.setLineDash([]);
+    g.fillStyle = "#fff"; g.font = "bold 34px Segoe UI";
+    g.fillText("Hora, fecha y clima", 40, 130); g.fillText("Cuadrícula de apps", 130, 330);
+  }
+  clearTimeout(temporizadorPeso);
+  temporizadorPeso = setTimeout(() => SAL.toBlob(b => $("#ePeso").textContent = Math.round(b.size / 1024) + " KB" + (b.size > 1048576 ? " ⚠ pesa más de 1 MB" : b.size > 307200 ? " (aceptable)" : " ✔"),
+    "image/jpeg", +$("#eCalidad").value / 100), 350);
+}
+$("#eImagen").onchange = cargarEnEditor;
+$("#eReset").onclick = restablecer;
+["eModo", "eGuias", "eEspejo"].forEach(id => $("#" + id).onchange = pintarEditor);
+$("#eCalidad").oninput = () => { $("#eCalVal").textContent = $("#eCalidad").value + " %"; pintarEditor(); };
+$("#eCalVal").textContent = $("#eCalidad").value + " %";
+AJUSTES.forEach(([id]) => $("#eR_" + id).oninput = () => { leerAjustes(); pintarEditor(); });
+leerAjustes();
+(() => { // arrastrar y rueda del mouse
+  const v = $("#eVisor"); let arr = null;
+  v.onmousedown = e => { arr = { x:e.clientX, y:e.clientY }; v.style.cursor = "grabbing"; };
+  window.addEventListener("mouseup", () => { arr = null; v.style.cursor = "grab"; });
+  window.addEventListener("mousemove", e => {
+    if (!arr || !ed.img) return;
+    const k = 1920 / v.clientWidth; ed.ox += (e.clientX - arr.x) * k; ed.oy += (e.clientY - arr.y) * k;
+    arr = { x:e.clientX, y:e.clientY }; pintarEditor();
+  });
+  v.addEventListener("wheel", e => {
+    e.preventDefault(); const r = $("#eR_zoom");
+    r.value = Math.max(100, Math.min(300, +r.value + (e.deltaY < 0 ? 5 : -5))); leerAjustes(); pintarEditor();
+  }, { passive:false });
+})();
+async function guardarEditor(reemplazar) {
+  if (!ed.img) return;
+  const partes = ed.url.split("/"), tipo = partes[2], paquete = partes[3], original = decodeURIComponent(partes[4]);
+  const nombre = (reemplazar ? original.replace(/\.[^.]+$/, "") : $("#eNombre").value.trim() || "imagen") + ".jpg";
+  if (reemplazar && !confirm(`¿Reemplazar "${original}" por la versión ajustada? La original se borra.`)) return;
+  pintarSalida();
+  const blob = await new Promise(r => SAL.toBlob(r, "image/jpeg", +$("#eCalidad").value / 100));
+  const r = await (await fetch("/api/subir", { method:"POST", body:blob,
+    headers:{...ENC, "X-Tipo":tipo, "X-Paquete":paquete, "X-Nombre":encodeURIComponent(nombre)} })).json();
+  if (!r.ok) { $("#eMensaje").innerHTML = `<span class="mal">${esc(r.error)}</span>`; return; }
+  const nueva = `/img/${tipo}/${paquete}/${r.nombre}`;
+  if (reemplazar && nueva !== ed.url) await fetch(ed.url, { method:"DELETE", headers:ENC });
+  $("#eMensaje").innerHTML = `<span class="ok">Guardada: ${esc(r.nombre)} (${Math.round(blob.size / 1024)} KB)</span>`;
+  await cargarPaquetes(); $("#eImagen").value = nueva; cargarEnEditor();
+}
+$("#eGuardar").onclick = () => guardarEditor(false);
+$("#eReemplazar").onclick = () => guardarEditor(true);
 
 function horaVista() {
   const v = $("#vHora").value, d = new Date();
@@ -338,7 +513,8 @@ function dibujar(t) {
 }
 function redondeado(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
-// ---------- arranque
+// ---------- arranque (la dirección puede abrir una pestaña: #vista, #imagenes, #editor)
+if (location.hash && document.querySelector(`nav button[data-p="${location.hash.slice(1)}"]`)) irA(location.hash.slice(1));
 cargarEstado(); setInterval(cargarEstado, 3000);
 cargarPaquetes(); traerClima(); setInterval(traerClima, 30 * 60000);
 requestAnimationFrame(dibujar);
