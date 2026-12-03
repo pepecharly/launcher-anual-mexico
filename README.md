@@ -1,6 +1,12 @@
 # 🇲🇽 Launcher Anual México
 
+> [!CAUTION]
+> **Úselo bajo su propia responsabilidad.** Es una versión de prueba que se ofrece "tal cual", sin garantía. Quien instala el APK, activa el servicio de accesibilidad o cambia ajustes de su TV lo hace por su cuenta. El autor no responde por fallas, pérdida de datos ni daños al equipo.
+> Antes de instalar, lea **[Antes de instalar](#antes-de-instalar)** (respaldo y preparación) y **[Cómo dejar la TV como estaba](#dejar-como-estaba)**.
+
 **Tu TV cambia con el año, con la hora y con el clima de tu ciudad.**
+
+🎯 **El objetivo:** una pantalla de inicio **sin la publicidad** del inicio de Amazon, más amigable y hecha a su gusto: sus apps, su agenda, su clima y sus temas.
 
 Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un paisaje vivo para cada mes. En diciembre, tus apps son esferas que se mecen colgadas de una escarcha sobre un pueblito nevado. En septiembre ondea papel picado tricolor y hay fuegos artificiales. En noviembre florece el cempasúchil. Si afuera llueve, en tu pantalla también llueve.
 
@@ -14,9 +20,6 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 </p>
 
 > Las capturas son del simulador incluido, con apps y datos de ejemplo.
-
-> [!WARNING]
-> **Versión de prueba.** Este proyecto se ofrece "tal cual", sin garantía de ningún tipo. Instalar el APK, activar el servicio de accesibilidad, cambiar ajustes de la TV, usar el monitor o compilar el código es **bajo su propia responsabilidad**. El autor no responde por fallas, pérdida de datos, efectos secundarios ni daños a la TV, a la PC o a otros equipos. Ver [`LICENCIA.md`](LICENCIA.md).
 
 ## ✨ Qué tiene
 
@@ -39,6 +42,42 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 </p>
 
 ![Ajustes con vista previa: el marco amarillo señala lo que cambia](docs/capturas/ajustes-vista-previa.jpg)
+
+<a id="antes-de-instalar"></a>
+
+## 🛡️ Antes de instalar
+
+Hágalo en este orden. **Primero el respaldo, después los cambios.**
+
+1. **Respalde lo suyo.** Fire TV no tiene un respaldo completo, así que anote o tome foto de:
+   - sus ajustes de **imagen y sonido**;
+   - los **nombres de sus entradas HDMI**;
+   - las **apps que tiene instaladas** y las cuentas y contraseñas de esas apps.
+
+   Las apps compradas quedan en su cuenta de Amazon. Con ADB (paso 4) puede guardar la lista de apps:
+   `adb shell pm list packages -3 > mis-apps.txt`
+2. **Active el modo de desarrollador.** Fire TV no tiene un "modo administrador"; esto es lo que hace sus veces:
+   - **Ajustes → Mi Fire TV → Acerca de**: presione OK **7 veces** sobre el nombre del equipo, hasta que diga que ya es desarrollador;
+   - **Ajustes → Mi Fire TV → Opciones para desarrolladores**: active **Depuración ADB** y **Apps de origen desconocido** (en algunas versiones se activa para la app con la que instala, como *Downloader*).
+3. **Anote la dirección de la TV:** **Ajustes → Mi Fire TV → Acerca de → Red** (algo como `192.168.x.x`).
+4. **Conecte su PC a la TV** (para instalar, y para que un asistente de IA en su PC pueda instalar y revisar errores por usted):
+   - en la PC: `adb connect <dirección-de-la-TV>:5555`;
+   - en la TV acepte **"Permitir siempre desde esta computadora"**.
+
+   Así un asistente como Claude Code puede entrar a la TV, pero solo desde su PC y con su permiso. Al terminar, puede apagar la Depuración ADB.
+5. **No instale en una USB adoptada como almacenamiento:** use siempre la memoria interna (`--install-location 1`).
+6. **Nunca desactive el inicio de Amazon** (`pm disable-user com.amazon.tv.launcher`): en una TV Fire maneja las entradas HDMI, la TV en vivo y los ajustes. Este launcher no lo necesita.
+
+<a id="dejar-como-estaba"></a>
+
+## ↩️ Cómo dejar la TV como estaba
+
+Este launcher no borra ni cambia nada del sistema. Para quitarlo:
+
+1. **Ajustes → Accesibilidad**: apague **Launcher Anual**. El botón Inicio vuelve a abrir el inicio de Amazon de inmediato.
+2. **Ajustes → Aplicaciones → Administrar aplicaciones instaladas → Launcher Anual → Desinstalar**. Con ADB: `adb uninstall io.github.granmasterjc.launcher`.
+3. Si ya no lo necesita, apague **Depuración ADB** y **Apps de origen desconocido** en Opciones para desarrolladores.
+4. **Solo como último recurso:** **Ajustes → Mi Fire TV → Restablecer a valores de fábrica**. Borra todo: por eso es importante el respaldo del paso 1.
 
 ## 📥 Instalar
 
@@ -126,7 +165,29 @@ Ideas, temas nuevos, arreglos y traducciones son bienvenidos:
 
 Lee antes [`CONTRIBUTING.md`](CONTRIBUTING.md). Los temas deben ser originales: no se aceptan personajes ni imágenes con derechos de autor.
 
-**La versión 1 se conserva intacta.** Las mejoras de la comunidad entran como **módulos**: un paquete de tema, o una función nueva en su propia carpeta y apagada por omisión. Se trabajan en la rama `main`. La versión 1 publicada queda fija en su etiqueta (`v1.0.0`) y en la rama protegida `version-1`. Cómo hacer un módulo: [`CONTRIBUTING.md`](CONTRIBUTING.md#mejoras-como-módulos).
+**La versión 1 se conserva intacta.** Las mejoras de la comunidad entran como **módulos**: un paquete de tema, o una función nueva en su propia carpeta y apagada por omisión. Se trabajan en la rama `main`. La versión 1 publicada queda fija en su etiqueta (`v1.0.0`) y en la rama protegida `version-1`. Cómo hacer un módulo: [`CONTRIBUTING.md`](CONTRIBUTING.md#modulos).
+
+### 💛 Donaciones
+
+Por ahora el proyecto es para **probar, mejorar y estudiar**, y no se pide dinero. Cuando llegue la **versión completa** (la versión 2, para tiendas de apps), habrá una forma de **donar** para apoyar su desarrollo.
+
+## 🙌 ¿Le gustó? Compártalo
+
+- Dele una **⭐ estrella** al repositorio: así más gente lo encuentra.
+- **Compártalo** con quien tenga una Fire TV o Android TV.
+- Si lo instala, hace un tema o lo muestra en video, **etiquete al autor**. Las redes sociales del autor se agregan aquí pronto; mientras tanto, cuéntenos en [Discussions](https://github.com/pepecharly/launcher-anual-mexico/discussions) y suba una foto de su TV. ¡Queremos verlo!
+
+## 🙏 Créditos
+
+- **Launcher Anual México** es un proyecto de código abierto de **pepecharly**. Si le sirvió, dele una estrella.
+- Clima: [Open-Meteo](https://open-meteo.com) (gratis, sin llave).
+- Divisas: [Frankfurter](https://www.frankfurter.app) (Banco Central Europeo).
+- IPC: Yahoo Finanzas.
+- Titulares: Google Noticias. Cada dato es de su dueño.
+- Fuentes: Lobster, Berkshire Swash, Pacifico, Creepster y Sniglet, de Google Fonts, con licencia [SIL OFL 1.1](docs/licencias-fuentes/).
+- Hecho con Kotlin y Jetpack Compose for TV (Apache 2.0).
+- Los 12 temas mexicanos están dibujados con código: no usan fotos ni personajes de nadie.
+- Fire TV es una marca de Amazon y Android TV es una marca de Google. Este proyecto **no está afiliado** a ninguna de las dos.
 
 ## ⚖️ Licencia y derechos de autor
 
@@ -149,10 +210,10 @@ Las fuentes tienen licencia [SIL OFL 1.1](docs/licencias-fuentes/). Las versione
 - **the time of day:** day, afternoon or night;
 - **the real weather:** live clouds driven by the wind, rain, lightning and snow.
 
-Apps slide in a PS3-style carousel as themed ornaments. It also shows a daily agenda (Google Calendar plus fixed dates) and a discreet ticker with exchange rates and headlines. Settings show a live preview of each change.
+The goal: a friendlier, personal home screen **without the ads of the Amazon home screen**. Apps slide in a PS3-style carousel as themed ornaments. It also shows a daily agenda (Google Calendar plus fixed dates) and a discreet ticker with exchange rates and headlines. Settings show a live preview of each change.
 
 It is built with Kotlin and Jetpack Compose for TV, and runs smoothly on a 2 GB TV. You only need Docker to build it.
 
 Free for **non-commercial** use, study and sharing ([PolyForm Noncommercial 1.0.0](LICENSE)). © 2026 pepecharly. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Test release, provided "as is" with no warranty.** You install and use it at your own risk; the author is not liable for any damage or side effects.
+**Test release, provided "as is" with no warranty.** You install and use it at your own risk; the author is not liable for any damage or side effects. Back up your settings first; to undo, turn off the "Launcher Anual" accessibility service and uninstall the app. If you like it, give it a ⭐ and share it!

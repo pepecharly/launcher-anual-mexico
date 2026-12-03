@@ -2,6 +2,8 @@
 
 ¡Gracias por querer ayudar! Ideas, temas nuevos, arreglos y traducciones son bienvenidos.
 
+Por ahora el proyecto es para **probar, mejorar y estudiar**. Cuando salga la versión completa (versión 2), también se podrá **donar** para apoyar el desarrollo. Mientras, la mejor ayuda es probarlo, reportar errores, darle una ⭐ y compartirlo.
+
 ## Formas de ayudar
 
 1. **Reportar un problema:** abra un *issue*. Diga su modelo de TV y su versión de Fire OS o Android TV, qué pasó y qué esperaba. Si puede, agregue el registro:
@@ -9,6 +11,8 @@
 2. **Proponer una idea:** use *Discussions*.
 3. **Hacer un tema:** vea [`docs/TEMAS.md`](docs/TEMAS.md). Los temas deben ser originales o de uso libre, nunca con personajes o imágenes con derechos de autor.
 4. **Enviar código:** haga un *fork*, una rama y un *pull request*. Compile con `./build.sh` (solo necesita Docker).
+
+<a id="modulos"></a>
 
 ## Mejoras como módulos
 

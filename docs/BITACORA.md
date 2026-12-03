@@ -213,3 +213,8 @@ Registro de cada paso, con fecha, para poder repetirlo.
    - instalador del monitor (`instalar-monitor.bat` y `instalar-monitor.sh`);
    - aviso de "versión de prueba, bajo su responsabilidad";
    - las mejoras de la comunidad entran como módulos, y la versión 1 se conserva en `v1.0.0` y en la rama `version-1`.
+8. README:
+   - aviso de responsabilidad al inicio y el objetivo del proyecto: una pantalla de inicio sin la publicidad del inicio de Amazon;
+   - nuevas secciones: "Antes de instalar" (respaldo, modo de desarrollador, ADB para que un asistente de IA ayude) y "Cómo dejar la TV como estaba";
+   - créditos, invitación a compartir y dar estrellas (las redes del autor se agregan después);
+   - donaciones solo para la versión completa (versión 2).
