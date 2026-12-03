@@ -542,7 +542,12 @@ function opcionesAjustes() {
     ["Mes, hora y clima: use las listas de arriba del simulador", null],
   ];
 }
-const ENTRADAS_SIM = ["⎆  HDMI 1", "⎆  HDMI 2", "⎆  HDMI 3", "Ir al inicio de Amazon (TV en vivo, ajustes de Amazon)"];
+// Ejemplo de la pantalla Entradas y conexiones (en la TV salen las entradas reales, con su estado).
+const ENTRADAS_SIM = ["⎆  HDMI 1 · Home theater      ● Cable conectado", "⎆  HDMI 2      ○ Sin cable",
+  "⎆  HDMI 3 · Nintendo      ● En reposo", "⎆  HDMI 4 · PlayStation 4      ● Con señal", "📡  Antena / Cable · izzi      ● Cable conectado",
+  "Wi-Fi: MiRed · 5 GHz · 433 Mbps · señal buena", "Medir velocidad de internet", "Ir al inicio de Amazon (TV en vivo, ajustes de Amazon)"];
+const TV_SIM = ["Volumen: 12 de 100", "−  Bajar", "+  Subir", "Silencio: NO", "Imagen: brillo, contraste, modo", "Sonido y bocinas",
+  "Red (Wi-Fi y cable)", "Controles y Bluetooth", "Todos los ajustes de la TV"];
 
 // ---- estado del "control remoto"
 const ui = { pantalla: "inicio", sel: 0, indice: 0, pos: 0, zona: "carrusel", boton: 1, cambio: -100, dir: 1, abriendo: -1, abrirIni: 0, msg: "", msgHasta: 0 };
@@ -559,9 +564,9 @@ lienzo.addEventListener("keydown", e => {
     if (e.key === "Enter") { ui.abriendo = ui.indice; ui.abrirIni = t; }
   } else {
     if (e.key === "ArrowLeft") ui.boton = Math.max(0, ui.boton - 1);
-    if (e.key === "ArrowRight") ui.boton = Math.min(2, ui.boton + 1);
+    if (e.key === "ArrowRight") ui.boton = Math.min(3, ui.boton + 1);
     if (e.key === "ArrowUp") ui.zona = "carrusel";
-    if (e.key === "Enter") { ui.pantalla = ["todas", "ajustes", "entradas"][ui.boton]; ui.sel = ui.pantalla === "ajustes" ? 1 : 0; }
+    if (e.key === "Enter") { ui.pantalla = ["todas", "ajustes", "entradas", "tv"][ui.boton]; ui.sel = ui.pantalla === "ajustes" ? 1 : 0; }
   }
 });
 function aviso(texto, t) { ui.msg = texto; ui.msgHasta = t + 2.5; }
@@ -580,10 +585,12 @@ function teclaPantalla(e, t) {
     const paso = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
     if (paso) { do { s += paso; } while (s >= 0 && s < ops.length && ops[s].length === 1); if (s >= -1 && s < ops.length) ui.sel = s; }
     if (e.key === "Enter") { if (ui.sel === -1) ui.pantalla = "inicio"; else if (ops[ui.sel][1]) ops[ui.sel][1](); else aviso("Esto solo funciona en la TV", t); }
-  } else if (ui.pantalla === "entradas") {
-    if (e.key === "ArrowDown") ui.sel = Math.min(ENTRADAS_SIM.length - 1, ui.sel + 1);
+  } else if (ui.pantalla === "entradas" || ui.pantalla === "tv") {
+    const lista = ui.pantalla === "tv" ? TV_SIM : ENTRADAS_SIM;
+    if (e.key === "ArrowDown") ui.sel = Math.min(lista.length - 1, ui.sel + 1);
     if (e.key === "ArrowUp") ui.sel = Math.max(-1, ui.sel - 1);
-    if (e.key === "Enter") ui.sel === -1 ? ui.pantalla = "inicio" : aviso(ui.sel < 3 ? `Cambiaría a ${ENTRADAS_SIM[ui.sel].slice(3)}` : "Abriría el inicio de Amazon", t);
+    if (e.key === "Enter") ui.sel === -1 ? ui.pantalla = "inicio" :
+      aviso(ui.pantalla === "entradas" && ui.sel < 5 ? `Mostraría ${lista[ui.sel].slice(3).split("  ")[0]}` : "Esto solo funciona en la TV", t);
   }
 }
 function appsOrdenadas() { return SIM.ordenUso ? APPS : [...APPS].sort((a, b) => a.localeCompare(b, "es")); }
@@ -668,7 +675,7 @@ function pintar(g, t, dt, mini) {
   sinSombra(g);
   carrusel(g, t, tema, efectos);
   // botones
-  const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas"]; g.font = `500 ${fz(17)}px "Segoe UI"`;
+  const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas", "☼  TV"]; g.font = `500 ${fz(17)}px "Segoe UI"`;
   const anchos = bots.map(b => g.measureText(b).width + 40 * DP), total = anchos.reduce((a, b) => a + b) + 40 * DP;
   const conLinea = SIM.noticias && (TICKER.indicadores.length || TICKER.titulares.length);
   let bx = (W - total) / 2; const by = (conLinea ? 466 : 478) * DP;
@@ -782,10 +789,12 @@ function pantallaSecundaria(g, t, tema, fuente, acento, fz) {
     g.fillStyle = "#0B1D3A"; g.fillRect(0, 0, W, H);
     const ajustes = ui.pantalla === "ajustes", px2 = 64 * DP;
     g.textBaseline = "top"; g.textAlign = "left"; g.fillStyle = "#fff"; g.font = `bold ${fz(36)}px "Segoe UI"`;
-    g.fillText(ajustes ? "Ajustes" : "Entradas", px2, 32 * DP);
+    const tituloSec = ajustes ? "Ajustes" : ui.pantalla === "tv" ? "Propiedades de la TV" : "Entradas y conexiones";
+    g.fillText(tituloSec, px2, 32 * DP);
     botonSim(g, "← Volver", W - px2 - 150 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz);
     let y = 100 * DP;
-    const filas = ajustes ? opcionesAjustes() : [["Elija una entrada"], ...ENTRADAS_SIM.map(e => [e, true])];
+    const filas = ajustes ? opcionesAjustes() : ui.pantalla === "tv" ? [["Volumen e imagen"], ...TV_SIM.map(e => [e, true])]
+      : [["Video, red y audio"], ...ENTRADAS_SIM.map(e => [e, true])];
     // desplazamiento: que la opción elegida siempre se vea (como verticalScroll en la app)
     const alturas = filas.map(f => f.length === 1 ? 46 * DP * (fz(1) / DP) : 52 * DP * (fz(1) / DP));
     const idx = ajustes ? ui.sel : ui.sel + 1; let yo = 0;
@@ -801,7 +810,7 @@ function pantallaSecundaria(g, t, tema, fuente, acento, fz) {
     // encabezado fijo: la lista se desliza por debajo
     g.fillStyle = "#0B1D3A"; g.fillRect(0, 0, W, 92 * DP);
     g.textBaseline = "top"; g.textAlign = "left"; g.fillStyle = "#fff"; g.font = `bold ${fz(36)}px "Segoe UI"`;
-    g.fillText(ajustes ? "Ajustes" : "Entradas", px2, 32 * DP);
+    g.fillText(tituloSec, px2, 32 * DP);
     if (!ajustes) botonSim(g, "← Volver", W - px2 - 150 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz);
     else { g.font = `bold ${fz(36)}px "Segoe UI"`; botonSim(g, "← Volver", px2 + g.measureText("Ajustes").width + 30 * DP, 34 * DP, foco && ui.sel === -1, "#fff", fz); }
     if (ajustes) { // pantalla chica con el resultado, a la derecha (como en la app)
@@ -819,7 +828,7 @@ function pantallaSecundaria(g, t, tema, fuente, acento, fz) {
     g.fillStyle = "#0B1D3A"; g.fillRect(0, H - 56 * DP, W, 56 * DP); // franja fija para la ayuda
     g.fillStyle = "rgba(255,255,255,0.6)"; g.font = `${fz(14)}px "Segoe UI"`; g.textBaseline = "bottom";
     g.fillText(ajustes ? "↑ ↓ para moverse · Enter cambia la opción · Esc o Retroceso = Volver" :
-      "En la TV aparecen las entradas reales de su TV · Esc o Retroceso = Volver", px2, H - 20 * DP);
+      (ui.pantalla === "tv" ? "En la TV estos botones abren las pantallas de la TV" : "En la TV aparecen las entradas reales, con su estado") + " · Esc o Retroceso = Volver", px2, H - 20 * DP);
   }
   if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.8)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
     g.fillStyle = "#fff"; g.font = "40px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ui.msg, W / 2, H / 2); }

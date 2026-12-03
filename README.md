@@ -1,5 +1,9 @@
 # 🇲🇽 Launcher Anual México
 
+**Español** · [English](README.en.md)
+
+**Versión actual: [v1.0.0](https://github.com/pepecharly/launcher-anual-mexico/releases/latest)** (versión de prueba) · Fire TV y Android TV · Android 9 o superior
+
 > [!CAUTION]
 > **Úselo bajo su propia responsabilidad.** Es una versión de prueba que se ofrece "tal cual", sin garantía. Quien instala el APK, activa el servicio de accesibilidad o cambia ajustes de su TV lo hace por su cuenta. El autor no responde por fallas, pérdida de datos ni daños al equipo.
 > Antes de instalar, lea **[Antes de instalar](#antes-de-instalar)** (respaldo y preparación) y **[Cómo dejar la TV como estaba](#dejar-como-estaba)**.
@@ -32,7 +36,7 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
 | 📅 **Agenda del día** | "Hoy: cumpleaños de Juan", "Pagar la luz: el 5 (en 2 días)", "Hoy no hay actividades". Lee tu Google Calendar y una lista de fechas fijas. |
 | 📰 **Línea de noticias discreta** | Dólar, euro, IPC de la Bolsa Mexicana y titulares generales, de tu zona y de deportes. Tú eliges qué ver, o la apagas. |
 | ⚙️ **Ajustes con vista previa** | Tamaño de letra y de apps, tipo de letra, 12 o 24 horas, °C o °F, ocultar y ordenar apps, efectos… y una pantalla chica que te muestra cómo quedará. |
-| 📺 **Entradas y conexiones** | HDMI, antena y cable, Wi-Fi, cable de red, audio y USB, cada una con su estado (activa o inactiva). Póngales nombre: "HDMI 1 · PlayStation", "Cable · izzi". Muestra el HDMI dentro del launcher, sin pasar por TV en vivo. Mide la velocidad de internet y abre la USB con VLC. |
+| 📺 **Entradas y conexiones** | HDMI, antena y cable, Wi-Fi, cable de red, audio y USB, cada una con su estado: con señal, en reposo o sin cable. La consola sale junto a su puerto ("HDMI 4 · PlayStation 4") y puede ponerle su propio nombre ("Cable · izzi"). El HDMI se ve dentro del launcher, sin pasar por TV en vivo ni por el PIN de Prime Video, y si la consola está en reposo intenta encenderla. Mide la velocidad de internet y abre la USB con VLC. |
 | ☼ **Propiedades de la TV** | Volumen y accesos directos a imagen (brillo, contraste), sonido, red y Bluetooth. |
 | 🪶 **Ligero** | Hecho para una TV de 2 GB de RAM: los paisajes se dibujan una vez y solo se animan; todo se pausa cuando abres otra app. |
 | 🎨 **Temas propios** | Haz tu propio paquete de tema con tus imágenes, sin tocar código ([`docs/TEMAS.md`](docs/TEMAS.md)). |
@@ -41,7 +45,10 @@ Una pantalla de inicio (launcher) para **Fire TV** y **Android TV**, con un pais
   <img src="docs/capturas/doce-meses.jpg" alt="Los 12 temas del año">
 </p>
 
-![Ajustes con vista previa: el marco amarillo señala lo que cambia](docs/capturas/ajustes-vista-previa.jpg)
+<p align="center">
+  <img src="docs/capturas/ajustes-vista-previa.jpg" width="49%" alt="Ajustes con vista previa: el marco amarillo señala lo que cambia">
+  <img src="docs/capturas/entradas.jpg" width="49%" alt="Entradas y conexiones con su estado">
+</p>
 
 <a id="antes-de-instalar"></a>
 
@@ -83,7 +90,7 @@ Este launcher no borra ni cambia nada del sistema. Para quitarlo:
 
 Requisitos: Fire TV o Android TV con Android 9 (Fire OS 7) o superior.
 
-1. Descarga el APK de la sección [**Releases**](https://github.com/pepecharly/launcher-anual-mexico/releases). Es una **versión de prueba**: úsela bajo su responsabilidad. Si todavía no hay ninguno publicado, compílalo tú (ver abajo).
+1. Descarga el APK de la sección [**Releases**](https://github.com/pepecharly/launcher-anual-mexico/releases). Es una **versión de prueba**: úsela bajo su responsabilidad.
 2. Instálalo en la **memoria interna** de la TV, por ejemplo con ADB:
    ```bash
    adb install --install-location 1 launcher-anual-mexico-<versión>.apk
@@ -126,7 +133,7 @@ Una página que se abre en el navegador de su PC para ver y personalizar todo si
 
 **Qué tiene:**
 
-- **Vista previa:** un simulador de la TV. Las flechas y Enter funcionan como el control. Ahí elige mes, hora, clima, nubes y viento, y ve las pantallas de Ajustes, Todas las apps y Entradas.
+- **Vista previa:** un simulador de la TV. Las flechas y Enter funcionan como el control. Ahí elige mes, hora, clima, nubes y viento, y ve las pantallas de Ajustes, Todas las apps, Entradas y TV.
 - **Temas:** los 12 meses, con sus fondos de día, tarde y noche y sus adornos.
 - **Mis imágenes y Editor:** suba sus imágenes, recórtelas a 1920×1080 y úselas como fondo de un mes.
 - **Agenda:** escriba sus fechas fijas (cumpleaños, pagos, rutinas). Se guardan en `privado/`, que nunca se sube.
@@ -152,7 +159,8 @@ Ver [`docs/PLAN.md`](docs/PLAN.md). Para la versión 2 están planeados:
 - un asistente de voz;
 - temas por país y por gustos (anime, deportes, gaming, ciencia);
 - avisos de YouTube y Spotify;
-- música en segundo plano y portarretrato.
+- música en segundo plano y portarretrato;
+- elegir el idioma (español, inglés…) o usar el de la TV.
 
 Todo el proceso de creación está en la [bitácora](docs/BITACORA.md).
 
@@ -202,18 +210,4 @@ Las fuentes tienen licencia [SIL OFL 1.1](docs/licencias-fuentes/). Las versione
 
 ---
 
-### In English
-
-**Launcher Anual México** is a home-screen launcher for **Fire TV** and **Android TV**. Its look changes with:
-
-- **the month:** 12 Mexican themes, from Día de Reyes to Día de Muertos and Christmas;
-- **the time of day:** day, afternoon or night;
-- **the real weather:** live clouds driven by the wind, rain, lightning and snow.
-
-The goal: a friendlier, personal home screen **without the ads of the Amazon home screen**. Apps slide in a PS3-style carousel as themed ornaments. It also shows a daily agenda (Google Calendar plus fixed dates) and a discreet ticker with exchange rates and headlines. Settings show a live preview of each change.
-
-It is built with Kotlin and Jetpack Compose for TV, and runs smoothly on a 2 GB TV. You only need Docker to build it.
-
-Free for **non-commercial** use, study and sharing ([PolyForm Noncommercial 1.0.0](LICENSE)). © 2026 pepecharly. Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
-
-**Test release, provided "as is" with no warranty.** You install and use it at your own risk; the author is not liable for any damage or side effects. Back up your settings first; to undo, turn off the "Launcher Anual" accessibility service and uninstall the app. If you like it, give it a ⭐ and share it!
+🇺🇸 **English version:** [README.en.md](README.en.md)

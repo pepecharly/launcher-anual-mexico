@@ -235,3 +235,14 @@ En la TV real, la 0.5.0 ya abre HDMI 1 y HDMI 4 dentro del launcher, sin TV en v
    - Ahora se abre la entrada del aparato CEC y no la del puerto. Así la TV le manda `<Set Stream Path>`.
    - Si sigue sin señal, OK la abre desde el inicio de Amazon (con el servicio de accesibilidad), que sí puede encenderla.
    - En la consola debe estar activo "Activar enlace de dispositivos HDMI".
+
+## 03-dic-2026: Versión 1.0.0
+
+1. El proyecto WiFi probó la 0.5.1 en la TV real y todo funcionó: HDMI dentro del launcher, la PS4 en un solo renglón, el aviso sin señal y el foco.
+2. Se publicó como **v1.0.0**, versión de prueba:
+   - con la firma oficial del autor;
+   - en GitHub Releases, con el aviso de responsabilidad;
+   - con la etiqueta `v1.0.0` y la rama protegida `version-1`, para conservar la versión 1 intacta.
+3. README nuevo en inglés completo (`README.en.md`), con enlace entre los dos idiomas. Nuevas capturas: Entradas y el botón TV.
+4. El simulador del monitor ya tiene el botón "☼ TV" y la nueva pantalla de Entradas y conexiones.
+5. Para la versión 2: elegir el idioma de la app o tomar el de la TV.
