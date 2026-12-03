@@ -121,6 +121,42 @@ class Ajustes(context: Context) {
     private inline fun <reified T : Enum<T>> enumDe(clave: String, def: T): T =
         runCatching { enumValueOf<T>(prefs.getString(clave, null) ?: "") }.getOrDefault(def)
 
+    // --- Agenda
+    /** "ARRIBA", "ABAJO" o "NO". */
+    var agendaLugar by mutableStateOf(prefs.getString("agenda_lugar", "ARRIBA") ?: "ARRIBA")
+        private set
+    fun cambiarAgendaLugar(v: String) { agendaLugar = v; prefs.edit().putString("agenda_lugar", v).apply() }
+
+    /** Dirección secreta iCal de Google Calendar (se queda solo en la TV). */
+    var calendarioUrl by mutableStateOf(prefs.getString("calendario_url", "") ?: "")
+        private set
+    fun cambiarCalendarioUrl(v: String) { calendarioUrl = v.trim(); prefs.edit().putString("calendario_url", calendarioUrl).apply() }
+
+    // --- Línea de noticias
+    var noticias by mutableStateOf(prefs.getBoolean("noticias", true))
+        private set
+    fun cambiarNoticias(v: Boolean) { noticias = v; prefs.edit().putBoolean("noticias", v).apply() }
+
+    var fuentesNoticias by mutableStateOf(
+        prefs.getStringSet("fuentes_noticias", null)
+            ?.mapNotNull { n -> Fuente.entries.firstOrNull { it.name == n } }?.toSet()
+            ?: Fuente.entries.filter { it.porOmision }.toSet()
+    )
+        private set
+    fun alternarFuente(f: Fuente) {
+        fuentesNoticias = if (f in fuentesNoticias) fuentesNoticias - f else fuentesNoticias + f
+        prefs.edit().putStringSet("fuentes_noticias", fuentesNoticias.map { it.name }.toSet()).apply()
+    }
+
+    var regionNoticias by mutableStateOf(enumDe("region_noticias", RegionNoticias.MX))
+        private set
+    fun cambiarRegionNoticias(v: RegionNoticias) { regionNoticias = v; prefs.edit().putString("region_noticias", v.name).apply() }
+
+    /** Zona de las noticias locales. Vacía = la misma ciudad del clima. */
+    var zonaNoticias by mutableStateOf(prefs.getString("zona_noticias", "") ?: "")
+        private set
+    fun cambiarZonaNoticias(v: String) { zonaNoticias = v.trim(); prefs.edit().putString("zona_noticias", zonaNoticias).apply() }
+
     // --- Modo de prueba: ver cualquier mes, hora o clima sin esperar. 0 / "" = real.
     var mesPrueba by mutableIntStateOf(0)
     var momentoPrueba by mutableStateOf("")

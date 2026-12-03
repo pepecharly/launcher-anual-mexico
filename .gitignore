@@ -9,6 +9,9 @@ local.properties
 # Paquetes de tema personales (con derechos de autor)
 themes-private/
 
+# Agenda personal (nombres, cumpleaños, pagos, enlace secreto del calendario)
+privado/
+
 # Compilación
 .gradle/
 build/
@@ -22,3 +25,7 @@ dist/
 
 # Kotlin 2 (sesion de compilacion)
 .kotlin/
+
+# Python
+__pycache__/
+*.pyc

@@ -35,6 +35,10 @@ EXTENSIONES = {".png", ".jpg", ".jpeg", ".webp"}
 MAX_BYTES = 20 * 1024 * 1024
 NOMBRE_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_\-]{0,40}$")
 
+# Agenda personal: en .gitignore. Solo entra al APK personal.
+AGENDA = RAIZ / "privado" / "agenda.json"
+AGENDA_VACIA = {"calendarios": [], "eventos": []}
+
 _proceso_build: subprocess.Popen | None = None
 _candado = threading.Lock()
 
@@ -243,6 +247,113 @@ def asignar_fondo(datos: dict) -> None:
 
 # ---------------------------------------------------------------- servidor
 
+
+# ---------------------------------------------------------------- agenda (privada)
+
+def leer_agenda() -> dict:
+    try:
+        return json.loads(AGENDA.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return dict(AGENDA_VACIA)
+
+
+def guardar_agenda(datos: dict) -> None:
+    """Revisa y guarda privado/agenda.json. Nunca se sube a GitHub (.gitignore)."""
+    eventos = []
+    for e in datos.get("eventos", [])[:300]:
+        titulo = str(e.get("titulo", "")).strip()[:120]
+        if not titulo:
+            continue
+        limpio = {"titulo": titulo}
+        fecha = str(e.get("fecha", "")).strip()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}|\d{2}-\d{2}", fecha):
+            limpio["fecha"] = fecha
+        elif str(e.get("dia", "")).strip().isdigit() and 1 <= int(e["dia"]) <= 31:
+            limpio["dia"] = int(e["dia"])
+        elif isinstance(e.get("semana"), list) and e["semana"]:
+            limpio["semana"] = [str(d).lower()[:10] for d in e["semana"]][:7]
+        else:
+            raise ValueError(f"«{titulo}»: falta cuándo ocurre (fecha, día del mes o días de la semana).")
+        if re.fullmatch(r"\d{1,2}:\d{2}", str(e.get("hora", "")).strip()):
+            limpio["hora"] = str(e["hora"]).strip()
+        if str(e.get("avisar", "")).strip().isdigit():
+            limpio["avisar"] = min(30, int(e["avisar"]))
+        if str(e.get("icono", "")).strip():
+            limpio["icono"] = str(e["icono"]).strip()[:4]
+        eventos.append(limpio)
+    calendarios = [str(u).strip() for u in datos.get("calendarios", []) if str(u).strip().startswith(("https://", "webcal://"))][:5]
+    AGENDA.parent.mkdir(exist_ok=True)
+    AGENDA.write_text(json.dumps({"calendarios": calendarios, "eventos": eventos}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+# ---------------------------------------------------------------- línea de noticias (para el simulador)
+# Las mismas fuentes que usa la app. El navegador no puede leerlas directo (CORS), por eso pasa por aquí.
+
+_cache_ticker: dict[str, tuple[float, dict]] = {}
+REGIONES = {"MX": "hl=es-419&gl=MX&ceid=MX:es-419", "US": "hl=es-419&gl=US&ceid=US:es-419", "ES": "hl=es&gl=ES&ceid=ES:es",
+            "AR": "hl=es-419&gl=AR&ceid=AR:es-419", "CO": "hl=es-419&gl=CO&ceid=CO:es-419", "CL": "hl=es-419&gl=CL&ceid=CL:es-419"}
+TEMAS_RSS = {"GENERALES": ("", ""), "DEPORTES": ("/headlines/section/topic/SPORTS", "⚽ "),
+             "NEGOCIOS": ("/headlines/section/topic/BUSINESS", "📈 "), "TECNOLOGIA": ("/headlines/section/topic/TECHNOLOGY", "💻 "),
+             "ESPECTACULOS": ("/headlines/section/topic/ENTERTAINMENT", "🎬 ")}
+
+
+def _descargar(url: str) -> bytes:
+    from urllib.request import Request, urlopen
+    with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 LauncherAnual-monitor"}), timeout=12) as r:
+        return r.read(2_000_000)
+
+
+def _titulares(url: str, prefijo: str) -> list[str]:
+    import xml.etree.ElementTree as ET
+    try:
+        raiz = ET.fromstring(_descargar(url))
+        return [prefijo + (i.findtext("title") or "").strip() for i in raiz.iter("item")][:6]
+    except Exception:
+        return []
+
+
+def ticker(consulta: str) -> dict:
+    import time
+    from urllib.parse import parse_qs, quote
+    q = parse_qs(consulta)
+    fuentes = set((q.get("fuentes", ["DOLAR,EURO,IPC,GENERALES,LOCALES,DEPORTES"])[0]).split(","))
+    region = REGIONES.get(q.get("region", ["MX"])[0], REGIONES["MX"])
+    zona = q.get("zona", [""])[0].split(",")[0].strip()
+    clave = f"{sorted(fuentes)}|{region}|{zona}"
+    if clave in _cache_ticker and time.time() - _cache_ticker[clave][0] < 20 * 60:
+        return _cache_ticker[clave][1]
+    ind = []
+    for moneda, nombre in (("USD", "Dólar"), ("EUR", "Euro")):
+        if moneda == "USD" and "DOLAR" not in fuentes or moneda == "EUR" and "EURO" not in fuentes:
+            continue
+        try:
+            v = json.loads(_descargar(f"https://api.frankfurter.app/latest?from={moneda}&to=MXN"))["rates"]["MXN"]
+            ind.append(f"{nombre} ${v:.2f}")
+        except Exception:
+            pass
+    if "IPC" in fuentes:
+        try:
+            m = json.loads(_descargar("https://query1.finance.yahoo.com/v8/finance/chart/%5EMXX?range=1d&interval=1d"))["chart"]["result"][0]["meta"]
+            precio, previo = m["regularMarketPrice"], m.get("chartPreviousClose") or m.get("previousClose") or m["regularMarketPrice"]
+            pct = (precio - previo) / previo * 100 if previo else 0
+            ind.append(f"IPC {precio:,.0f} {'▲' if pct >= 0 else '▼'}{abs(pct):.2f}%")
+        except Exception:
+            pass
+    base = "https://news.google.com/rss"
+    temas = []
+    if "GENERALES" in fuentes:
+        temas.append(_titulares(f"{base}?{region}", ""))
+    if "LOCALES" in fuentes and zona:
+        temas.append(_titulares(f"{base}/search?q={quote(zona)}&{region}", "📍 "))
+    for clave_t in ("DEPORTES", "NEGOCIOS", "TECNOLOGIA", "ESPECTACULOS"):
+        if clave_t in fuentes:
+            ruta, pre = TEMAS_RSS[clave_t]
+            temas.append(_titulares(f"{base}{ruta}?{region}", pre))
+    mezcla = [l[i] for i in range(6) for l in temas if i < len(l)]
+    res = {"indicadores": ind, "titulares": mezcla}
+    _cache_ticker[clave] = (time.time(), res)
+    return res
+
 class Manejador(BaseHTTPRequestHandler):
     def log_message(self, *_):  # sin ruido en la consola
         pass
@@ -274,6 +385,12 @@ class Manejador(BaseHTTPRequestHandler):
 
     def do_GET(self):
         ruta = unquote(urlparse(self.path).path)
+        if ruta == "/api/agenda":  # datos personales: también pide el encabezado
+            if not self._permitido():
+                return
+            return self._json(leer_agenda())
+        if ruta == "/api/ticker":
+            return self._json(ticker(urlparse(self.path).query or ""))
         if ruta in ("/", "/index.html"):
             return self._archivo(AQUI / "pagina.html", "text/html; charset=utf-8")
         if ruta == "/api/estado":
@@ -304,6 +421,9 @@ class Manejador(BaseHTTPRequestHandler):
             if ruta == "/api/paquetes":
                 datos = json.loads(self.rfile.read(largo) or b"{}")
                 crear_paquete(datos.get("tipo", ""), datos.get("nombre", ""))
+                return self._json({"ok": True})
+            if ruta == "/api/agenda":
+                guardar_agenda(json.loads(self.rfile.read(largo) or b"{}"))
                 return self._json({"ok": True})
             if ruta == "/api/asignar":
                 asignar_fondo(json.loads(self.rfile.read(largo) or b"{}"))

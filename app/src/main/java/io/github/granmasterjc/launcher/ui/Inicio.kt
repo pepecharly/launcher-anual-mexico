@@ -53,6 +53,7 @@ import androidx.tv.material3.Text
 import io.github.granmasterjc.launcher.datos.Ajustes
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
+import io.github.granmasterjc.launcher.datos.DatosNoticias
 import io.github.granmasterjc.launcher.datos.Efectos
 import io.github.granmasterjc.launcher.datos.MomentoDia
 import io.github.granmasterjc.launcher.datos.TemaMes
@@ -79,6 +80,8 @@ fun PantallaInicio(
     efectos: Efectos,
     activo: Boolean,
     ajustes: Ajustes,
+    agenda: List<String>,
+    noticias: DatosNoticias,
     onAbrirApp: (AppEntrada) -> Unit,
     onAjustes: () -> Unit,
     onTodas: () -> Unit,
@@ -107,8 +110,10 @@ fun PantallaInicio(
         FondoTema(tema.fondo(momento), efectos)
         CapaClima(clima, momento, tema, efectos, tiempo)
 
-        Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 22.dp)) {
+        val conLinea = ajustes.noticias && (noticias.indicadores.isNotEmpty() || noticias.titulares.isNotEmpty())
+        Column(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 22.dp, bottom = if (conLinea) 4.dp else 22.dp)) {
             BarraSuperior(tema, fuente, acento, clima, ciudad, ahora, ajustes)
+            if (ajustes.agendaLugar == "ARRIBA") LetreroAgenda(agenda, acento, activo, Modifier.padding(top = 8.dp))
             Spacer(Modifier.weight(1f))
             // Nombre de la app enfocada, con la letra del mes.
             val enfocada = apps.getOrNull(indice)
@@ -130,11 +135,17 @@ fun PantallaInicio(
                     onAbrir = onAbrirApp,
                 )
             }
+            if (ajustes.agendaLugar == "ABAJO") {
+                Box(Modifier.fillMaxWidth().padding(bottom = 8.dp), contentAlignment = Alignment.Center) {
+                    LetreroAgenda(agenda, acento, activo)
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
                 BotonTexto("▦  Todas las apps", onTodas, acento = acento)
                 BotonTexto("⚙  Ajustes", onAjustes, acento = acento)
                 BotonTexto("⎆  Entradas", onEntradas, acento = acento)
             }
+            if (conLinea) LineaNoticias(noticias, activo, Modifier.padding(top = 10.dp))
         }
     }
 }

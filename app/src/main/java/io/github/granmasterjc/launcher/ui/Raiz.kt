@@ -45,7 +45,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
+import io.github.granmasterjc.launcher.datos.Actividad
+import io.github.granmasterjc.launcher.datos.Agenda
 import io.github.granmasterjc.launcher.datos.Ajustes
+import io.github.granmasterjc.launcher.datos.DatosNoticias
+import io.github.granmasterjc.launcher.datos.Fuente
+import io.github.granmasterjc.launcher.datos.RegionNoticias
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Clima
 import io.github.granmasterjc.launcher.datos.Efectos
@@ -74,6 +79,8 @@ fun RaizLauncher(
     pantalla: Pantalla,
     apps: List<AppEntrada>,
     climaReal: Clima?,
+    actividades: List<Actividad>,
+    noticias: DatosNoticias,
     ahora: LocalDateTime,
     activo: Boolean,
     ajustes: Ajustes,
@@ -82,8 +89,12 @@ fun RaizLauncher(
     onLugarElegido: (Lugar) -> Unit,
     onActualizarClima: () -> Unit,
     onRecargarApps: () -> Unit,
+    onRecargarAgenda: () -> Unit,
+    onRecargarNoticias: () -> Unit,
 ) {
     val context = LocalContext.current
+    val hoy = ahora.toLocalDate()
+    val agenda = remember(actividades, hoy, ajustes.hora24) { Agenda.mensajes(actividades, hoy, ajustes.hora24) }
     val mes = if (ajustes.mesPrueba in 1..12) ajustes.mesPrueba else ahora.monthValue
     val temaMes = remember(ajustes.paquete, mes) { Temas.cargar(context, ajustes.paquete, mes) }
     // La letra elegida en Ajustes reemplaza a la del mes.
@@ -102,7 +113,8 @@ fun RaizLauncher(
     EscalaLetra(ajustes.tamanoLetra.factor) { when (pantalla) {
         Pantalla.INICIO -> PantallaInicio(
             apps = enCarrusel, clima = clima, ciudad = ajustes.ciudad, ahora = ahora, tema = tema, momento = momento,
-            efectos = ajustes.efectos, activo = activo, ajustes = ajustes, onAbrirApp = onAbrirApp,
+            efectos = ajustes.efectos, activo = activo, ajustes = ajustes, agenda = agenda,
+            noticias = if (ajustes.noticias) noticias else DatosNoticias(), onAbrirApp = onAbrirApp,
             onAjustes = { onCambiarPantalla(Pantalla.AJUSTES) },
             onTodas = { onCambiarPantalla(Pantalla.TODAS) },
             onEntradas = { onCambiarPantalla(Pantalla.ENTRADAS) },
@@ -121,6 +133,8 @@ fun RaizLauncher(
             onLugarElegido = { onLugarElegido(it); onCambiarPantalla(Pantalla.INICIO) },
             onActualizarClima = onActualizarClima,
             onRecargarApps = onRecargarApps,
+            onRecargarAgenda = onRecargarAgenda,
+            onRecargarNoticias = onRecargarNoticias,
             onVolver = { onCambiarPantalla(Pantalla.INICIO) },
         )
     } }
@@ -135,6 +149,8 @@ private fun PantallaAjustes(
     onLugarElegido: (Lugar) -> Unit,
     onActualizarClima: () -> Unit,
     onRecargarApps: () -> Unit,
+    onRecargarAgenda: () -> Unit,
+    onRecargarNoticias: () -> Unit,
     onVolver: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -147,6 +163,9 @@ private fun PantallaAjustes(
     var redirigir by remember { mutableStateOf(ajustes.redirigirHome) }
     var campoEnfocado by remember { mutableStateOf(false) }
     var verOcultar by remember { mutableStateOf(false) }
+    var calendario by remember { mutableStateOf(ajustes.calendarioUrl) }
+    var zona by remember { mutableStateOf(ajustes.zonaNoticias) }
+    var avisoAgenda by remember { mutableStateOf("") }
     val primerFoco = remember { FocusRequester() }
     val servicioActivo = remember { servicioActivo(context) }
     val paquetes = remember { Temas.paquetes(context) }
@@ -264,6 +283,47 @@ private fun PantallaAjustes(
                 resultados.forEach { lugar -> BotonTexto("${lugar.nombre} · ${lugar.detalle}", { onLugarElegido(lugar) }) }
             }
 
+            Seccion("Agenda del día")
+            Fila {
+                BotonTexto("Mostrar agenda: ${when (ajustes.agendaLugar) { "ARRIBA" -> "arriba"; "ABAJO" -> "abajo"; else -> "NO" }}", {
+                    ajustes.cambiarAgendaLugar(siguiente(listOf("ARRIBA", "ABAJO", "NO"), ajustes.agendaLugar))
+                })
+                BotonTexto("Leer la agenda otra vez", { onRecargarAgenda(); avisoAgenda = "Leyendo la agenda…" })
+            }
+            CampoTexto(calendario, { calendario = it }, "Pegue aquí el enlace iCal de Google Calendar", 760.dp)
+            Fila {
+                BotonTexto("Guardar enlace", {
+                    ajustes.cambiarCalendarioUrl(calendario); onRecargarAgenda()
+                    avisoAgenda = if (calendario.isBlank()) "Se quitó el calendario." else "Guardado. Leyendo el calendario…"
+                })
+            }
+            if (avisoAgenda.isNotEmpty()) Nota(avisoAgenda)
+            Nota("En Google Calendar (en la computadora): Configuración → su calendario → \"Dirección secreta en formato iCal\". " +
+                "Ese enlace solo se guarda en esta TV. Las fechas fijas (cumpleaños, pagos) se escriben en el monitor, pestaña Agenda.")
+
+            Seccion("Línea de noticias (abajo, discreta)")
+            Fila {
+                BotonTexto("Mostrar: ${siNo(ajustes.noticias)}", { ajustes.cambiarNoticias(!ajustes.noticias); onRecargarNoticias() })
+                BotonTexto("Región: ${ajustes.regionNoticias.texto}", {
+                    ajustes.cambiarRegionNoticias(siguiente(RegionNoticias.entries, ajustes.regionNoticias)); onRecargarNoticias()
+                })
+            }
+            if (ajustes.noticias) {
+                Fila {
+                    Fuente.entries.forEach { f ->
+                        val si = f in ajustes.fuentesNoticias
+                        BotonTexto(if (si) "✓ ${f.texto}" else "✕ ${f.texto}", { ajustes.alternarFuente(f); onRecargarNoticias() })
+                    }
+                }
+                Nota("Zona de \"Noticias de mi zona\": ${ajustes.zonaNoticias.ifBlank { "${ajustes.ciudad} (la del clima)" }}")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CampoTexto(zona, { zona = it }, "Otra zona (vacío = la del clima)", 480.dp)
+                    Spacer(Modifier.width(16.dp))
+                    BotonTexto("Guardar zona", { ajustes.cambiarZonaNoticias(zona); onRecargarNoticias() })
+                }
+                Nota("Dólar y euro: Banco Central Europeo (una vez al día). IPC: Yahoo Finanzas, con retraso. Titulares: Google Noticias.")
+            }
+
             Seccion("Botón Inicio del control")
             Nota(
                 if (servicioActivo) "El servicio de accesibilidad está ACTIVADO."
@@ -346,6 +406,28 @@ private fun PantallaEntradas(ajustes: Ajustes, onVolver: () -> Unit) {
                 "al apagar la TV o a los 30 minutos.")
         }
     }
+}
+
+@Composable
+private fun CampoTexto(valor: String, onCambio: (String) -> Unit, pista: String, ancho: androidx.compose.ui.unit.Dp) {
+    var enfocado by remember { mutableStateOf(false) }
+    BasicTextField(
+        value = valor,
+        onValueChange = onCambio,
+        singleLine = true,
+        textStyle = TextStyle(color = Color.White, fontSize = 18.sp),
+        cursorBrush = SolidColor(Color.White),
+        modifier = Modifier
+            .padding(vertical = 6.dp)
+            .width(ancho)
+            .onFocusChanged { enfocado = it.isFocused }
+            .border(if (enfocado) 3.dp else 1.dp, Color.White.copy(alpha = if (enfocado) 1f else 0.5f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        decorationBox = { campo ->
+            if (valor.isEmpty()) Text(pista, color = Color.White.copy(alpha = 0.5f), fontSize = 18.sp)
+            campo()
+        },
+    )
 }
 
 @Composable

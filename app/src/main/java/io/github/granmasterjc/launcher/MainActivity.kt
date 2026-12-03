@@ -16,7 +16,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.granmasterjc.launcher.datos.Actividad
+import io.github.granmasterjc.launcher.datos.Agenda
 import io.github.granmasterjc.launcher.datos.Ajustes
+import io.github.granmasterjc.launcher.datos.DatosNoticias
+import io.github.granmasterjc.launcher.datos.ServicioNoticias
 import io.github.granmasterjc.launcher.datos.AppEntrada
 import io.github.granmasterjc.launcher.datos.Apps
 import io.github.granmasterjc.launcher.datos.Clima
@@ -41,6 +45,10 @@ class MainActivity : ComponentActivity() {
     private var pantalla by mutableStateOf(Pantalla.INICIO)
     private var enPantalla by mutableStateOf(false) // las animaciones solo corren con la app en pantalla
     private var ultimoClima = 0L
+    private var actividades by mutableStateOf<List<Actividad>>(emptyList())
+    private var noticias by mutableStateOf(DatosNoticias())
+    private var ultimaAgenda = 0L
+    private var ultimasNoticias = 0L
 
     /** Recarga la lista cuando se instala o desinstala una app. */
     private val receptorPaquetes = object : BroadcastReceiver() {
@@ -82,7 +90,10 @@ class MainActivity : ComponentActivity() {
                 }
                 launch {
                     while (true) {
-                        if (System.currentTimeMillis() - ultimoClima > INTERVALO_CLIMA) actualizarClima()
+                        val ahoraMs = System.currentTimeMillis()
+                        if (ahoraMs - ultimoClima > INTERVALO_CLIMA) actualizarClima()
+                        if (ahoraMs - ultimaAgenda > INTERVALO_DATOS) actualizarAgenda()
+                        if (ahoraMs - ultimasNoticias > INTERVALO_DATOS) actualizarNoticias()
                         delay(60_000L)
                     }
                 }
@@ -94,6 +105,8 @@ class MainActivity : ComponentActivity() {
                 pantalla = pantalla,
                 apps = apps,
                 climaReal = clima,
+                actividades = actividades,
+                noticias = noticias,
                 ahora = ahora,
                 activo = enPantalla && pantalla == Pantalla.INICIO,
                 ajustes = ajustes,
@@ -109,6 +122,8 @@ class MainActivity : ComponentActivity() {
                 },
                 onActualizarClima = { lifecycleScope.launch { actualizarClima() } },
                 onRecargarApps = { cargarApps(forzar = true) },
+                onRecargarAgenda = { lifecycleScope.launch { actualizarAgenda() } },
+                onRecargarNoticias = { lifecycleScope.launch { actualizarNoticias() } },
             )
         }
     }
@@ -153,6 +168,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Lista fija (APK personal) + Google Calendar (archivo y Ajustes). */
+    private suspend fun actualizarAgenda() {
+        ultimaAgenda = System.currentTimeMillis()
+        actividades = withContext(Dispatchers.IO) {
+            val (fijas, urlsArchivo) = Agenda.leerArchivo(this@MainActivity)
+            val urls = (urlsArchivo + ajustes.calendarioUrl).filter { it.startsWith("http") || it.startsWith("webcal") }.distinct()
+            fijas + urls.flatMap { Agenda.leerCalendario(it) }
+        }
+    }
+
+    private suspend fun actualizarNoticias() {
+        ultimasNoticias = System.currentTimeMillis()
+        if (!ajustes.noticias || ajustes.fuentesNoticias.isEmpty()) { noticias = DatosNoticias(); return }
+        val zona = ajustes.zonaNoticias.ifBlank { ajustes.ciudad }
+        noticias = withContext(Dispatchers.IO) {
+            ServicioNoticias.obtener(ajustes.fuentesNoticias, ajustes.regionNoticias, zona)
+        }
+    }
+
     private suspend fun actualizarClima() {
         val nuevo = ServicioClima.obtener(ajustes.latitud, ajustes.longitud)
         if (nuevo != null) {
@@ -164,5 +198,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         private const val TAG = "MiLauncher"
         private const val INTERVALO_CLIMA = 30 * 60_000L // 30 minutos
+        private const val INTERVALO_DATOS = 30 * 60_000L // agenda y noticias
     }
 }

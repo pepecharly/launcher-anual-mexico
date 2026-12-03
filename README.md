@@ -12,6 +12,10 @@ Las apps se recorren en un carrusel, como en el PS3. Las que más usas aparecen 
 
 En **Ajustes** puedes cambiar el tamaño de la letra y de las apps, el tipo de letra, la hora de 12 o 24 horas, °C o °F, el orden de las apps, ocultar apps del carrusel y la ubicación del clima. **Entradas** cambia directo a HDMI 1, 2 o 3.
 
+**Agenda del día**: un letrero discreto con lo de hoy y mañana ("Hoy: cumpleaños de Juan", "Pagar la luz: el 5 de diciembre (en 2 días)" o "Hoy no hay actividades"). Lee tu Google Calendar (enlace iCal privado) y una lista fija que escribes en el monitor. Esa lista se guarda en `privado/`, que nunca se sube; ver el formato en [`docs/agenda-ejemplo.json`](docs/agenda-ejemplo.json).
+
+**Línea de noticias**: una línea pequeña abajo con dólar, euro, IPC y titulares (generales, de tu zona, deportes…). Se elige qué mostrar y la región, o se apaga.
+
 > Estado: en desarrollo. Ver [`docs/PLAN.md`](docs/PLAN.md).
 
 ## Temas propios

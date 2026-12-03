@@ -1,0 +1,9 @@
+{
+  "calendarios": [],
+  "eventos": [
+    { "titulo": "Cumpleaños de Juan", "fecha": "12-05", "icono": "🎂", "avisar": 3 },
+    { "titulo": "Pagar la luz", "dia": 5, "icono": "💡", "avisar": 4 },
+    { "titulo": "Sacar la basura", "semana": ["lunes", "jueves"], "icono": "🗑️" },
+    { "titulo": "Cita con el dentista", "fecha": "2026-12-10", "hora": "16:30", "icono": "🦷" }
+  ]
+}

@@ -41,14 +41,21 @@ android {
 val incluirPrivados = (project.findProperty("incluirPrivados") as String?) == "true"
 val temasAssets = layout.buildDirectory.dir("generated/temas-assets")
 val copiarTemas by tasks.registering(Sync::class) {
-    into(temasAssets.map { it.dir("temas") })
+    into(temasAssets)
     from(rootProject.file("temas")) {
+        into("temas")
         exclude("practica/**")
         include("**/*.json", "**/*.jpg", "**/*.jpeg", "**/*.png", "**/*.webp")
     }
     if (incluirPrivados) {
         from(rootProject.file("themes-private")) {
+            into("temas")
             include("**/*.json", "**/*.jpg", "**/*.jpeg", "**/*.png", "**/*.webp")
+        }
+        // Agenda personal (cumpleaños, pagos, enlace del calendario): privado/, nunca en el repositorio.
+        from(rootProject.file("privado")) {
+            into("privado")
+            include("agenda.json")
         }
     }
 }

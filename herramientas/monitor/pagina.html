@@ -57,11 +57,48 @@
     <button data-p="temas">Temas</button>
     <button data-p="imagenes">Mis imágenes</button>
     <button data-p="editor">Editor</button>
+    <button data-p="agenda">Agenda</button>
   </nav>
   <span class="suave" id="actualizado" style="margin-left:auto"></span>
 </header>
 
 <main>
+<!-- ============================== AGENDA ============================== -->
+<section class="pestana" id="agenda">
+  <div style="display:grid; grid-template-columns: 1.7fr 1fr; gap:18px; align-items:start">
+    <div class="tarjeta">
+      <h2>Fechas fijas (cumpleaños, pagos, rutinas)</h2>
+      <p class="suave">Se guardan en <code>privado/agenda.json</code>, que <b>no se sube a GitHub</b>. Para llevarlas a la TV:
+        presione <b>Compilar APK personal</b> (pestaña Estado) y que el proyecto WiFi lo instale.</p>
+      <table id="aTabla">
+        <thead><tr><th>Ícono</th><th>Actividad</th><th>Se repite</th><th>Cuándo</th><th>Hora</th><th title="Días antes en que ya aparece el aviso">Avisar antes</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+        <button class="sec" id="aAgregar">+ Agregar actividad</button>
+        <button class="accion" id="aGuardar">Guardar</button>
+        <span id="aMsg"></span>
+      </p>
+    </div>
+    <div>
+      <div class="tarjeta">
+        <h2>Así se ve hoy en la TV</h2>
+        <ul id="aHoy" style="margin:0; padding-left:18px; line-height:1.8"></ul>
+        <p class="suave">Van cambiando cada 7 segundos en el letrero de la agenda (arriba o abajo, según Ajustes).
+          Los eventos de Google Calendar también aparecen en la TV, pero aquí no se leen.</p>
+      </div>
+      <div class="tarjeta" style="margin-top:18px">
+        <h2>Google Calendar</h2>
+        <p class="suave">Para lo del día a día, anótelo en Google Calendar desde el celular. En la computadora, abra
+          Google Calendar → ⚙ Configuración → su calendario → <b>Dirección secreta en formato iCal</b>, y péguela aquí
+          (una por renglón). Es un enlace privado: solo se guarda en esta PC y en su APK personal.</p>
+        <textarea id="aCalendarios" rows="3" style="width:100%; background:#0a0e17; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:8px"></textarea>
+        <p class="suave">También se puede pegar directo en la TV: Ajustes → Agenda del día.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- ============================== ESTADO ============================== -->
 <section class="pestana activa" id="estado">
   <div class="rejilla">
@@ -206,6 +243,91 @@ const NOMBRES_MES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","A
 let paquetes = [];          // lo que devuelve /api/paquetes
 const imagenes = new Map(); // caché de imágenes cargadas
 
+// ===================================================================================== AGENDA
+const DIAS_SEM = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+let agenda = { calendarios: [], eventos: [] };
+const sinAcento = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function tipoEvento(e) { return e.dia ? "mensual" : e.semana ? "semanal" : (e.fecha || "").length === 10 ? "unavez" : "anual"; }
+function ocurreEvento(e, d) {
+  const mm = d.getMonth() + 1, dd = d.getDate(), finMes = new Date(d.getFullYear(), mm, 0).getDate();
+  if (e.semana) return e.semana.map(sinAcento).includes(sinAcento(DIAS_SEM[d.getDay()]));
+  if (e.dia) return dd === Math.min(+e.dia, finMes);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(e.fecha || "")) return e.fecha === `${d.getFullYear()}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}`;
+  if (/^\d{2}-\d{2}$/.test(e.fecha || "")) { const [m, x] = e.fecha.split("-").map(Number); return m === mm && dd === x; }
+  return false;
+}
+function horaTexto(h, veinticuatro) {
+  if (!h) return ""; const [H, M] = h.split(":").map(Number);
+  return veinticuatro ? ` a las ${H}:${String(M).padStart(2, "0")}` : ` a las ${H % 12 || 12}:${String(M).padStart(2, "0")} ${H < 12 ? "AM" : "PM"}`;
+}
+function mensajesAgenda(eventos, hoy, veinticuatro) {
+  const res = [], suma = n => { const x = new Date(hoy); x.setDate(x.getDate() + n); return x; }, ic = e => e.icono || "📅";
+  const orden = l => l.sort((a, b) => (a.hora || "").localeCompare(b.hora || ""));
+  orden(eventos.filter(e => ocurreEvento(e, hoy))).forEach(e => res.push(`${ic(e)} Hoy: ${e.titulo}${horaTexto(e.hora, veinticuatro)}`));
+  orden(eventos.filter(e => ocurreEvento(e, suma(1)))).forEach(e => res.push(`${ic(e)} Mañana: ${e.titulo}${horaTexto(e.hora, veinticuatro)}`));
+  eventos.filter(e => (+e.avisar || 0) > 1).forEach(e => {
+    for (let n = 2; n <= +e.avisar; n++) { const d = suma(n); if (ocurreEvento(e, d)) {
+      res.push(`${ic(e)} ${e.titulo}: el ${d.toLocaleDateString("es-MX", { day: "numeric", month: "long" })} (en ${n} días)`); break; } }
+  });
+  return [...new Set(res)].length ? [...new Set(res)] : ["✔ Hoy no hay actividades"];
+}
+async function cargarAgenda() {
+  try { agenda = await (await fetch("/api/agenda", { headers: ENC })).json(); } catch { agenda = { calendarios: [], eventos: [] }; }
+  agenda.eventos ||= []; agenda.calendarios ||= [];
+  $("#aCalendarios").value = agenda.calendarios.join("\n");
+  pintarAgenda();
+}
+function pintarAgenda() {
+  const cuerpo = $("#aTabla tbody"); cuerpo.innerHTML = "";
+  agenda.eventos.forEach((e, i) => {
+    const tipo = tipoEvento(e), tr = document.createElement("tr");
+    let cuando;
+    if (tipo === "anual") cuando = `<input data-k="fechaAnual" placeholder="12-05 (mes-día)" value="${e.fecha || ""}" style="width:120px">`;
+    else if (tipo === "unavez") cuando = `<input type="date" data-k="fecha" value="${e.fecha || ""}">`;
+    else if (tipo === "mensual") cuando = `día <input type="number" min="1" max="31" data-k="dia" value="${e.dia || 1}" style="width:64px">`;
+    else cuando = DIAS_SEM.slice(1).concat("domingo").map(d => `<label style="display:inline;margin-right:6px"><input type="checkbox" data-dia="${d}" ${(e.semana || []).map(sinAcento).includes(sinAcento(d)) ? "checked" : ""}>${d.slice(0, 2)}</label>`).join("");
+    tr.innerHTML = `<td><input data-k="icono" value="${e.icono || "📅"}" style="width:52px"></td>
+      <td><input data-k="titulo" value="${(e.titulo || "").replace(/"/g, "&quot;")}" placeholder="Cumpleaños de…" style="width:100%"></td>
+      <td><select data-k="tipo">${[["anual", "Cada año"], ["mensual", "Cada mes"], ["semanal", "Cada semana"], ["unavez", "Una vez"]]
+        .map(([v, n]) => `<option value="${v}" ${v === tipo ? "selected" : ""}>${n}</option>`).join("")}</select></td>
+      <td>${cuando}</td>
+      <td><input type="time" data-k="hora" value="${e.hora || ""}"></td>
+      <td><input type="number" min="0" max="30" data-k="avisar" value="${e.avisar || 0}" style="width:64px"></td>
+      <td><button class="sec" data-borrar>✕</button></td>`;
+    tr.querySelectorAll("[data-k]").forEach(inp => inp.oninput = () => {
+      const k = inp.dataset.k, v = inp.value;
+      if (k === "tipo") {
+        delete e.fecha; delete e.dia; delete e.semana;
+        if (v === "anual") e.fecha = "01-01"; if (v === "unavez") e.fecha = new Date().toISOString().slice(0, 10);
+        if (v === "mensual") e.dia = 1; if (v === "semanal") e.semana = ["lunes"];
+        return pintarAgenda();
+      }
+      if (k === "fechaAnual") e.fecha = v.trim(); else if (k === "dia" || k === "avisar") e[k] = +v; else e[k] = v;
+      pintarHoy();
+    });
+    tr.querySelectorAll("[data-dia]").forEach(c => c.onchange = () => {
+      e.semana = [...tr.querySelectorAll("[data-dia]:checked")].map(x => x.dataset.dia); pintarHoy();
+    });
+    tr.querySelector("[data-borrar]").onclick = () => { agenda.eventos.splice(i, 1); pintarAgenda(); };
+    cuerpo.appendChild(tr);
+  });
+  if (!agenda.eventos.length) cuerpo.innerHTML = `<tr><td colspan="7" class="suave">Aún no hay actividades. Presione «+ Agregar actividad».</td></tr>`;
+  pintarHoy();
+}
+function pintarHoy() {
+  const m = mensajesAgenda(agenda.eventos.filter(e => e.titulo), new Date(), SIM.hora24);
+  $("#aHoy").innerHTML = m.map(x => `<li>${x.replace(/</g, "&lt;")}</li>`).join("");
+  AGENDA_SIM = m;
+}
+$("#aAgregar").onclick = () => { agenda.eventos.push({ titulo: "", fecha: "01-01", icono: "📅", avisar: 0 }); pintarAgenda(); };
+$("#aGuardar").onclick = async () => {
+  agenda.calendarios = $("#aCalendarios").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const r = await fetch("/api/agenda", { method: "POST", headers: { ...ENC, "Content-Type": "application/json" }, body: JSON.stringify(agenda) });
+  const j = await r.json();
+  $("#aMsg").innerHTML = j.ok ? '<span class="ok">Guardado en privado/agenda.json ✓</span>' : `<span class="mal">${j.error}</span>`;
+};
+let AGENDA_SIM = ["✔ Hoy no hay actividades"];
+
 function irA(p) { document.querySelector(`nav button[data-p="${p}"]`).click(); }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav button").forEach(x => x.classList.toggle("activo", x === b));
@@ -314,7 +436,7 @@ $("#bBuscar").onclick = async () => {
                              : "<option>No se encontró</option>";
   s.style.display = ""; s.onchange = async () => {
     const l = lista[s.value]; if (!l) return;
-    lugar = { nombre:l.name, lat:l.latitude, lon:l.longitude }; localStorage.setItem("lugar", JSON.stringify(lugar)); await traerClima();
+    lugar = { nombre:l.name, lat:l.latitude, lon:l.longitude }; localStorage.setItem("lugar", JSON.stringify(lugar)); await traerClima(); pedirTicker();
   };
 };
 function climaVista() {
@@ -366,7 +488,20 @@ function nubeTenida(i, color) { // como ColorFilter.tint(..., Modulate)
 const SIM_TAM = { CHICO: 0.72, MEDIANO: 0.85, GRANDE: 1 }, SIM_TAM_TXT = { CHICO: "Chico", MEDIANO: "Mediano", GRANDE: "Grande" };
 const SIM_FUENTES = [["", "La del mes"], ["lobster", "Lobster"], ["navidena", "Berkshire Swash"], ["pacifico", "Pacifico"],
   ["creepster", "Creepster"], ["sniglet", "Sniglet"], ["sistema", "Sencilla (del sistema)"]];
-const SIM = { letra: "MEDIANO", apps: "MEDIANO", fuente: "", hora24: false, fahr: false, saludo: true, detalles: true, ordenUso: true, ocultas: new Set() };
+const SIM = { letra: "MEDIANO", apps: "MEDIANO", fuente: "", hora24: false, fahr: false, saludo: true, detalles: true, ordenUso: true, ocultas: new Set(),
+  agenda: "ARRIBA", noticias: true, region: "MX", fuentesN: new Set(["DOLAR", "EURO", "IPC", "GENERALES", "LOCALES", "DEPORTES"]) };
+const FUENTES_N = [["DOLAR", "Dólar"], ["EURO", "Euro"], ["IPC", "Bolsa (IPC)"], ["GENERALES", "Noticias generales"], ["LOCALES", "Noticias de mi zona"],
+  ["DEPORTES", "Deportes"], ["NEGOCIOS", "Economía"], ["TECNOLOGIA", "Tecnología"], ["ESPECTACULOS", "Espectáculos"]];
+const REGIONES_N = [["MX", "México"], ["US", "Estados Unidos (español)"], ["ES", "España"], ["AR", "Argentina"], ["CO", "Colombia"], ["CL", "Chile"]];
+let TICKER = { indicadores: [], titulares: [] }, tickerPend = 0;
+function pedirTicker() { // igual que la app: se vuelve a leer al cambiar las opciones
+  clearTimeout(tickerPend);
+  tickerPend = setTimeout(async () => {
+    if (!SIM.noticias || !SIM.fuentesN.size) { TICKER = { indicadores: [], titulares: [] }; return; }
+    const q = new URLSearchParams({ fuentes: [...SIM.fuentesN].join(","), region: SIM.region, zona: lugar.nombre });
+    try { TICKER = await (await fetch("/api/ticker?" + q)).json(); } catch { }
+  }, 400);
+}
 const sig = (lista, v) => lista[(lista.indexOf(v) + 1) % lista.length];
 const siNo = v => v ? "SÍ" : "NO";
 function opcionesAjustes() {
@@ -388,6 +523,14 @@ function opcionesAjustes() {
       () => { const a = APPS[ui.indice]; SIM.ocultas.has(a) ? SIM.ocultas.delete(a) : SIM.ocultas.add(a); }],
     ["Clima"],
     [`Ubicación: ${lugar.nombre} (se cambia con «Buscar» arriba)`, () => $("#vCiudad")?.focus()],
+    ["Agenda del día"],
+    [`Mostrar agenda: ${{ ARRIBA: "arriba", ABAJO: "abajo", NO: "NO" }[SIM.agenda]}`, () => SIM.agenda = sig(["ARRIBA", "ABAJO", "NO"], SIM.agenda)],
+    ["Fechas fijas: pestaña «Agenda» del monitor · Google Calendar: se pega el enlace en la TV", () => irA("agenda")],
+    ["Línea de noticias (abajo, discreta)"],
+    [`Mostrar: ${siNo(SIM.noticias)}`, () => { SIM.noticias = !SIM.noticias; pedirTicker(); }],
+    [`Región: ${REGIONES_N.find(r => r[0] === SIM.region)[1]}`, () => { SIM.region = sig(REGIONES_N.map(r => r[0]), SIM.region); pedirTicker(); }],
+    ...FUENTES_N.map(([k, n]) => [`${SIM.fuentesN.has(k) ? "✓" : "✕"} ${n}${k === "LOCALES" ? ` (${lugar.nombre})` : ""}`,
+      () => { SIM.fuentesN.has(k) ? SIM.fuentesN.delete(k) : SIM.fuentesN.add(k); pedirTicker(); }]),
     ["Botón Inicio del control"],
     ["Inicio abre este launcher: SÍ", null],
     ["Anuncios y actualizaciones de Fire TV"],
@@ -486,6 +629,22 @@ function dibujar(ms) {
     g.font = `${fz(15)}px "Segoe UI"`; g.fillText(`${TEXTO[clima.tipo]} · ${lugar.nombre}`, xr, py + 46 * DP * L);
     g.font = `${fz(12)}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.8)"; if (SIM.detalles) g.fillText(`Viento ${Math.round(clima.viento)} km/h · Nubes ${clima.nub}%`, xr, py + 68 * DP * L);
   }
+  // letrero de la agenda (arriba)
+  const rot = (n, cada) => n ? Math.floor(t / cada) % n : 0, fade = cada => Math.min(1, (t % cada) / 0.6, (cada - t % cada) / 0.6);
+  function letrero(xc, yc, centrado) {
+    const msg = AGENDA_SIM[rot(AGENDA_SIM.length, 7)] || "", extra = AGENDA_SIM.length > 1 ? `  ${rot(AGENDA_SIM.length, 7) + 1}/${AGENDA_SIM.length}` : "";
+    g.font = `${fz(15)}px "Segoe UI Emoji", "Segoe UI"`; const w1 = g.measureText(msg).width;
+    g.font = `${fz(11)}px "Segoe UI"`; const w2 = g.measureText(extra).width;
+    const w = w1 + w2 + 41 * DP, h = 28 * DP * L, x = centrado ? xc - w / 2 : xc;
+    sinSombra(g); g.fillStyle = "rgba(0,0,0,0.35)"; g.beginPath(); g.roundRect(x, yc, w, h, h / 2); g.fill();
+    g.fillStyle = acento; g.fillRect(x + 14 * DP, yc + h / 2 - 8 * DP * L, 3 * DP, 16 * DP * L);
+    g.textBaseline = "middle"; g.textAlign = "left"; sombraTexto(g);
+    g.globalAlpha = AGENDA_SIM.length > 1 ? fade(7) : 1; g.fillStyle = "#fff"; g.font = `${fz(15)}px "Segoe UI Emoji", "Segoe UI"`;
+    g.fillText(msg, x + 27 * DP, yc + h / 2); g.globalAlpha = 1;
+    g.fillStyle = "rgba(255,255,255,0.55)"; g.font = `${fz(11)}px "Segoe UI"`; g.fillText(extra, x + 27 * DP + w1, yc + h / 2);
+    g.textBaseline = "top";
+  }
+  if (SIM.agenda === "ARRIBA") letrero(px, yh + 84 * DP * L, false);
   // título de la app enfocada
   g.textAlign = "center"; g.fillStyle = acento; g.font = `${fz(34)}px ${fuente}`; g.fillText(appsCarrusel()[ui.indice] || "", W / 2, 159 * DP);
   g.font = `${fz(13)}px "Segoe UI"`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${tema.titulo} · OK para abrir`, W / 2, 203 * DP);
@@ -494,7 +653,9 @@ function dibujar(ms) {
   // botones
   const bots = ["▦  Todas las apps", "⚙  Ajustes", "⎆  Entradas"]; g.font = `500 ${fz(17)}px "Segoe UI"`;
   const anchos = bots.map(b => g.measureText(b).width + 40 * DP), total = anchos.reduce((a, b) => a + b) + 40 * DP;
-  let bx = (W - total) / 2; const by = 478 * DP;
+  const conLinea = SIM.noticias && (TICKER.indicadores.length || TICKER.titulares.length);
+  let bx = (W - total) / 2; const by = (conLinea ? 466 : 478) * DP;
+  if (SIM.agenda === "ABAJO") { letrero(W / 2, by - 38 * DP * L, true); g.font = `500 ${fz(17)}px "Segoe UI"`; }
   bots.forEach((b, i) => {
     const foco = ui.zona === "botones" && ui.boton === i, s = foco ? 1.06 : 1, w = anchos[i] * s, h = 40 * DP * L * s, x = bx + (anchos[i] - w) / 2, y = by + (40 * DP * L - h) / 2;
     g.fillStyle = foco ? acento : "rgba(0,0,0,0.35)"; g.beginPath(); g.roundRect(x, y, w, h, h / 2); g.fill();
@@ -502,6 +663,25 @@ function dibujar(ms) {
     g.fillStyle = foco ? "#000" : "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b, bx + anchos[i] / 2, by + 20 * DP * L);
     bx += anchos[i] + 20 * DP;
   });
+  // línea de noticias: indicadores fijos y un titular que cambia cada 9 s
+  if (conLinea) {
+    const yl = H - 16 * DP, gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.2, "rgba(0,0,0,0.33)"); gr.addColorStop(0.8, "rgba(0,0,0,0.33)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr; g.fillRect(0, yl - 10 * DP * L, W, 20 * DP * L);
+    g.textBaseline = "middle"; g.textAlign = "left"; sombraTexto(g); g.font = `${fz(12)}px "Segoe UI Emoji", "Segoe UI"`;
+    let xl = px + 24 * DP;
+    if (TICKER.indicadores.length) {
+      const s = TICKER.indicadores.join("   ·   "); g.fillStyle = "rgba(255,255,255,0.8)"; g.fillText(s, xl, yl); xl += g.measureText(s).width;
+      if (TICKER.titulares.length) { g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText("     |     ", xl, yl); xl += g.measureText("     |     ").width; }
+    }
+    if (TICKER.titulares.length) {
+      let s = TICKER.titulares[rot(TICKER.titulares.length, 9)]; const max = W - px - 24 * DP - xl;
+      while (g.measureText(s).width > max && s.length > 4) s = s.slice(0, -2);
+      if (s !== TICKER.titulares[rot(TICKER.titulares.length, 9)]) s = s.slice(0, -1) + "…";
+      g.globalAlpha = fade(9); g.fillStyle = "rgba(255,255,255,0.62)"; g.fillText(s, xl, yl); g.globalAlpha = 1;
+    }
+    sinSombra(g); g.textBaseline = "top";
+  }
   if (t < ui.msgHasta) { g.fillStyle = "rgba(0,0,0,0.75)"; g.beginPath(); g.roundRect(W / 2 - 420, H / 2 - 50, 840, 100, 20); g.fill();
     g.fillStyle = "#fff"; g.font = "40px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ui.msg, W / 2, H / 2); }
   g.textBaseline = "top"; g.textAlign = "left";
@@ -957,6 +1137,8 @@ $("#eReemplazar").onclick = () => guardarEditor(true);
   if (q.get("viento")) $("#vVie").value = q.get("viento");
   if (q.get("efectos")) $("#vEfectos").value = q.get("efectos");
   if (q.get("paquete")) $("#vPaquete").value = q.get("paquete");
+  if (q.get("agenda")) SIM.agenda = q.get("agenda").toUpperCase();
+  cargarAgenda(); pedirTicker();
   if (q.get("pantalla")) { ui.pantalla = q.get("pantalla"); ui.sel = ui.pantalla === "ajustes" ? 1 : 0; lienzo.focus(); }
   if (q.get("tamano")) SIM.letra = SIM.apps = q.get("tamano").toUpperCase();
   $("#vNub").oninput();

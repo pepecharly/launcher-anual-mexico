@@ -138,3 +138,25 @@ Registro de cada paso, con fecha, para poder repetirlo.
 3. Avisos `PACKAGE_CHANGED`: ahora se juntan durante 2 s, y la lista solo cambia si de verdad cambió. Así el carrusel no salta.
 4. Monitor: **Todas las apps**, **Ajustes** y **Entradas** solo mostraban un aviso. Ahora el simulador dibuja las tres pantallas, y los ajustes cambian la vista del inicio igual que en la TV.
 5. `launcher-anual-mexico-0.3.0.apk` compiló sin errores.
+
+## 03-dic-2026: Agenda del día y línea de noticias (fase 4, versión 0.4.0)
+
+1. Decisiones del usuario:
+   - La agenda se lee de **las dos** fuentes: Google Calendar y una lista fija escrita en el monitor.
+   - La línea de noticias muestra dólar, euro, IPC, noticias generales y deportes. Debe ser configurable, con zona como el clima, opciones por omisión y muy discreta.
+2. Agenda (`datos/Agenda.kt`):
+   - **Lista fija** en `privado/agenda.json`, en `.gitignore`. Solo entra al APK personal. Tipos: cada año (cumpleaños), cada mes (pagos), cada semana y una vez, con hora opcional y "avisar N días antes".
+   - **Google Calendar**: se lee la "dirección secreta en formato iCal". Se pega en la TV (Ajustes) o en el monitor. Entiende eventos de todo el día y de varios días, zonas horarias y las repeticiones comunes (diaria, semanal, mensual, incluido "segundo lunes", anual, UNTIL y COUNT).
+   - Letrero arriba (bajo la hora), abajo (sobre los botones) o apagado. Cambia de mensaje cada 7 s. Si no hay nada: "Hoy no hay actividades".
+3. Línea de noticias (`datos/Noticias.kt`), discreta (12 sp, semitransparente):
+   - **Fuentes**:
+     - dólar y euro: Frankfurter / Banco Central Europeo;
+     - IPC: Yahoo Finanzas;
+     - titulares: Google Noticias, generales, de la zona (la ciudad del clima u otra), deportes, economía, tecnología y espectáculos.
+   - **Opciones**: se pueden elegir región y fuentes. Los titulares cambian cada 9 s. Todo se lee cada 30 min y solo con la pantalla encendida.
+4. Monitor:
+   - pestaña **Agenda**, para escribir las fechas fijas y ver "así se ve hoy";
+   - el simulador muestra el letrero y la línea con datos reales, a través de `/api/ticker`;
+   - en Ajustes del simulador están las mismas opciones de agenda y noticias.
+5. Alexa (recordatorios, temporizadores, avisar la hora de salir) queda para la versión 2. Mientras tanto, Alexa ya hace eso por sí sola en la TV.
+6. `launcher-anual-mexico-0.4.0.apk` compiló, después de corregir un `\;` en un texto de Kotlin.
