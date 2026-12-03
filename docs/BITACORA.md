@@ -34,3 +34,22 @@ Registro de cada paso, con fecha, para poder repetirlo.
 1. Se reinició la PC; se volvió a arrancar Docker Desktop.
 2. Se revisó qué cuenta de GitHub tiene sesión en esta PC: es **pepecharly** (no GranMasterJC). El repositorio quedó en `github.com/pepecharly/launcher-anual-mexico`. El usuario decidió usar esa cuenta.
 3. Para no publicar el correo personal, los commits de este proyecto usan el correo privado de GitHub (`...@users.noreply.github.com`).
+
+## 03-dic-2026: Fase 1 (código) y monitor de desarrollo
+
+1. Se completó el código de la Fase 1: faltaba la pantalla de **Ajustes** (`ui/Raiz.kt`):
+   - buscar la ciudad del clima;
+   - encender o apagar la redirección del botón Inicio;
+   - "Usar el inicio de Amazon 30 min", para HDMI o TV en vivo;
+   - abrir los ajustes de accesibilidad.
+2. `build.ps1` fallaba porque PowerShell 5.1 trataba como error el avance que Docker escribe. Se cambió para revisar solo el código de salida.
+3. Se creó el **monitor de desarrollo** (`herramientas/monitor/`): una página local en Python, sin dependencias, con tres pestañas: Estado, Vista previa e Imágenes.
+4. Se crearon dos accesos directos en el Escritorio de la PC:
+   - "Claude Launcher Anual": abre Claude Code en esta carpeta;
+   - "Monitor Launcher Anual": abre el monitor.
+5. Primera compilación en Docker: **correcta**, en 7 min 54 s. Resultado: `dist/launcher-anual-mexico-0.1.0.apk` (1.8 MB):
+   - paquete `io.github.granmasterjc.launcher`, minSdk 28;
+   - `internalOnly`;
+   - incluye armeabi-v7a.
+
+**Siguiente paso:** instalarlo en la TV desde el proyecto WiFi y probar el control, el clima y el botón Inicio.

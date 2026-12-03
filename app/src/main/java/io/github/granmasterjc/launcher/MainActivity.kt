@@ -1,0 +1,143 @@
+package io.github.granmasterjc.launcher
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import io.github.granmasterjc.launcher.datos.Ajustes
+import io.github.granmasterjc.launcher.datos.AppEntrada
+import io.github.granmasterjc.launcher.datos.Apps
+import io.github.granmasterjc.launcher.datos.Clima
+import io.github.granmasterjc.launcher.datos.ServicioClima
+import io.github.granmasterjc.launcher.ui.Pantalla
+import io.github.granmasterjc.launcher.ui.RaizLauncher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDateTime
+
+class MainActivity : ComponentActivity() {
+
+    private lateinit var ajustes: Ajustes
+
+    // Estado que lee la interfaz
+    private var apps by mutableStateOf<List<AppEntrada>>(emptyList())
+    private var clima by mutableStateOf<Clima?>(null)
+    private var ahora by mutableStateOf(LocalDateTime.now())
+    private var pantalla by mutableStateOf(Pantalla.INICIO)
+    private var ciudad by mutableStateOf("")
+    private var ultimoClima = 0L
+
+    /** Recarga la lista cuando se instala o desinstala una app. */
+    private val receptorPaquetes = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            Log.i(TAG, "Cambio de apps: ${intent.action}")
+            cargarApps()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ajustes = Ajustes(this)
+        ciudad = ajustes.ciudad
+
+        // En la pantalla de inicio, ATRÁS no hace nada (un launcher no se "cierra").
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (pantalla != Pantalla.INICIO) pantalla = Pantalla.INICIO
+            }
+        })
+
+        val filtro = IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+        }
+        ContextCompat.registerReceiver(this, receptorPaquetes, filtro, ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        cargarApps()
+
+        // Reloj y clima solo mientras la pantalla está visible (ahorra batería y memoria).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    while (true) {
+                        ahora = LocalDateTime.now()
+                        delay(60_000L - (System.currentTimeMillis() % 60_000L) + 50)
+                    }
+                }
+                launch {
+                    while (true) {
+                        if (System.currentTimeMillis() - ultimoClima > INTERVALO_CLIMA) actualizarClima()
+                        delay(60_000L)
+                    }
+                }
+            }
+        }
+
+        setContent {
+            RaizLauncher(
+                pantalla = pantalla,
+                apps = apps,
+                clima = clima,
+                ciudad = ciudad,
+                ahora = ahora,
+                onAbrirApp = { Apps.abrir(this, it.paquete) },
+                onCambiarPantalla = { pantalla = it },
+                onLugarElegido = { lugar ->
+                    ajustes.ciudad = lugar.nombre
+                    ajustes.latitud = lugar.latitud
+                    ajustes.longitud = lugar.longitud
+                    ciudad = lugar.nombre
+                    clima = null
+                    lifecycleScope.launch { actualizarClima() }
+                },
+                ajustes = ajustes,
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Se presionó Inicio estando ya aquí: volver a la pantalla principal.
+        pantalla = Pantalla.INICIO
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(receptorPaquetes)
+        super.onDestroy()
+    }
+
+    private fun cargarApps() {
+        lifecycleScope.launch {
+            apps = withContext(Dispatchers.IO) { Apps.cargar(this@MainActivity) }
+        }
+    }
+
+    private suspend fun actualizarClima() {
+        val nuevo = ServicioClima.obtener(ajustes.latitud, ajustes.longitud)
+        if (nuevo != null) {
+            clima = nuevo
+            ultimoClima = System.currentTimeMillis()
+        }
+    }
+
+    companion object {
+        private const val TAG = "MiLauncher"
+        private const val INTERVALO_CLIMA = 30 * 60_000L // 30 minutos
+    }
+}

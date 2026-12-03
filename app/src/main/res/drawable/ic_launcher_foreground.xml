@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Cordel -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:pathData="M24,36 L84,36" />
+    <!-- Banderita de papel picado -->
+    <path android:fillColor="#FFC107" android:pathData="M32,36 L76,36 L76,70 L70,76 L64,70 L58,76 L54,72 L50,76 L44,70 L38,76 L32,70 Z" />
+    <path android:fillColor="#C2185B" android:pathData="M54,44 L60,52 L54,60 L48,52 Z" />
+    <path android:fillColor="#C2185B" android:pathData="M40,46 m-3,0 a3,3 0,1 1,6 0 a3,3 0,1 1,-6 0" />
+    <path android:fillColor="#C2185B" android:pathData="M68,46 m-3,0 a3,3 0,1 1,6 0 a3,3 0,1 1,-6 0" />
+</vector>

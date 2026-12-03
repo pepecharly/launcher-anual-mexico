@@ -29,6 +29,18 @@ cd launcher-anual-mexico
 
 El APK queda en `dist/`.
 
+## Monitor de desarrollo
+
+Una página local para ver el estado del proyecto, una vista previa de la pantalla de inicio y las imágenes de los paquetes de tema. Solo necesita Python 3 (sin instalar nada más).
+
+```bash
+python herramientas/monitor/monitor.py     # abre http://127.0.0.1:8765
+```
+
+- **Estado:** fases del plan, APK compilados, Docker, Git y un botón para compilar.
+- **Vista previa:** hora, fecha, clima real y fondo, con las mismas medidas que la app.
+- **Imágenes:** subir imágenes a un paquete de tema. Los paquetes **públicos** van en `temas/`; los **privados** (con derechos de autor) van en `themes-private/`, que nunca se sube.
+
 ## Contribuir
 
 Las aportaciones son bienvenidas: abre un *issue* o un *pull request*.

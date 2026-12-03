@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Monitor · Launcher Anual México</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --fondo:#0f1420; --panel:#182033; --borde:#2a3550; --texto:#e8ecf4; --suave:#9aa6bf; --acento:#e91e63; --ok:#3ecf8e; --mal:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--fondo); color:var(--texto); }
+  header { display:flex; align-items:center; gap:24px; padding:14px 24px; background:var(--panel); border-bottom:1px solid var(--borde); }
+  header h1 { font-size:18px; margin:0; }
+  nav button { background:none; border:none; color:var(--suave); font-size:15px; padding:8px 14px; cursor:pointer; border-radius:8px; }
+  nav button.activo { background:var(--acento); color:#fff; }
+  main { padding:24px; max-width:1400px; margin:auto; }
+  .pestana { display:none; } .pestana.activa { display:block; }
+  .rejilla { display:grid; grid-template-columns: repeat(auto-fit, minmax(380px,1fr)); gap:18px; }
+  .tarjeta { background:var(--panel); border:1px solid var(--borde); border-radius:12px; padding:16px 18px; }
+  .tarjeta h2 { font-size:15px; margin:0 0 12px; color:var(--suave); text-transform:uppercase; letter-spacing:.05em; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:6px 4px; border-bottom:1px solid var(--borde); vertical-align:top; }
+  pre { background:#0a0e17; border-radius:8px; padding:10px; font-size:12px; max-height:320px; overflow:auto; white-space:pre-wrap; margin:0; }
+  button.accion { background:var(--acento); color:#fff; border:none; padding:9px 16px; border-radius:8px; font-size:14px; cursor:pointer; }
+  button.accion:disabled { opacity:.5; cursor:default; }
+  button.sec { background:#2a3550; color:var(--texto); border:none; padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .ok { color:var(--ok); } .mal { color:var(--mal); } .suave { color:var(--suave); font-size:13px; }
+  label { font-size:13px; color:var(--suave); display:block; margin-bottom:4px; }
+  select, input { background:#0a0e17; color:var(--texto); border:1px solid var(--borde); border-radius:6px; padding:7px 9px; font-size:14px; }
+  .controles { display:flex; flex-wrap:wrap; gap:16px; align-items:end; margin-bottom:16px; }
+  canvas { width:100%; border-radius:10px; border:1px solid var(--borde); background:#000; }
+  .galeria { display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:12px; margin-top:12px; }
+  .foto { background:#0a0e17; border-radius:8px; overflow:hidden; font-size:12px; }
+  .foto img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+  .foto div { padding:6px 8px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .zona { border:2px dashed var(--borde); border-radius:10px; padding:24px; text-align:center; color:var(--suave); margin-top:12px; }
+  .zona.encima { border-color:var(--acento); color:var(--texto); }
+  .aviso { color:#ffcf6b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎉 Monitor · Launcher Anual México</h1>
+  <nav>
+    <button data-p="estado" class="activo">Estado</button>
+    <button data-p="vista">Vista previa</button>
+    <button data-p="imagenes">Imágenes</button>
+  </nav>
+  <span class="suave" id="actualizado" style="margin-left:auto"></span>
+</header>
+
+<main>
+<!-- ============================== ESTADO ============================== -->
+<section class="pestana activa" id="estado">
+  <div class="rejilla">
+    <div class="tarjeta"><h2>Fases del plan</h2><table id="tFases"></table></div>
+    <div class="tarjeta">
+      <h2>APK compilados (carpeta dist)</h2>
+      <table id="tApks"></table>
+      <p class="suave">Docker: <span id="docker"></span></p>
+      <button class="accion" id="bCompilar">Compilar APK</button>
+      <span id="estadoBuild" class="suave"></span>
+    </div>
+    <div class="tarjeta"><h2>Registro de la última compilación</h2><pre id="log">—</pre></div>
+    <div class="tarjeta">
+      <h2>Git</h2>
+      <p class="suave" id="gitInfo"></p>
+      <pre id="gitCommits"></pre>
+      <p class="suave" style="margin-top:10px">Cambios sin guardar en Git:</p>
+      <pre id="gitPend"></pre>
+    </div>
+    <div class="tarjeta" style="grid-column:1/-1"><h2>Última entrada de la bitácora</h2><pre id="bitacora"></pre></div>
+  </div>
+</section>
+
+<!-- ============================== VISTA PREVIA ============================== -->
+<section class="pestana" id="vista">
+  <div class="controles">
+    <div><label>Hora</label>
+      <select id="vHora"><option value="auto">Ahora (real)</option><option value="dia">Día (10:00)</option>
+        <option value="tarde">Tarde (18:00)</option><option value="noche">Noche (22:00)</option></select></div>
+    <div><label>Mes (tema)</label><select id="vMes"></select></div>
+    <div><label>Clima</label>
+      <select id="vClima"><option value="real">Real (Open-Meteo)</option><option value="DESPEJADO">Despejado</option>
+        <option value="NUBLADO">Nublado</option><option value="LLUVIA">Lluvia</option><option value="TORMENTA">Tormenta</option>
+        <option value="NIEVE">Nieve</option></select></div>
+    <div><label>Ubicación del clima</label>
+      <input id="vBuscar" placeholder="Ciudad o alcaldía" size="18"> <button class="sec" id="bBuscar">Buscar</button>
+      <select id="vLugares" style="display:none"></select></div>
+    <div><label>Fondo personalizado</label><select id="vFondo"><option value="">Dibujado (Fase 1)</option></select></div>
+  </div>
+  <canvas id="lienzo" width="1920" height="1080"></canvas>
+  <p class="suave">Vista aproximada de la pantalla de inicio en una TV de 1920×1080, con las medidas del código de la Fase 1.
+    Las apps son de ejemplo. El tema del mes todavía no cambia el diseño: eso llega en la Fase 2.
+    La ubicación se guarda solo en este navegador.</p>
+</section>
+
+<!-- ============================== IMÁGENES ============================== -->
+<section class="pestana" id="imagenes">
+  <div class="tarjeta">
+    <h2>Paquetes de tema</h2>
+    <p class="suave">
+      <b>Público</b> (carpeta <code>temas/</code>): se sube a GitHub. Úselo solo con imágenes propias o libres.<br>
+      <b>Privado</b> (carpeta <code>themes-private/</code>): NO se sube nunca. Úselo para temas con derechos de autor, como One Piece.
+    </p>
+    <div class="controles">
+      <div><label>Paquete</label><select id="iPaquete"></select></div>
+      <div><label>Nuevo paquete</label><input id="iNuevo" placeholder="ej. one-piece" size="16"></div>
+      <div><label>Tipo</label><select id="iTipo"><option value="privado">Privado (no se sube)</option><option value="publico">Público</option></select></div>
+      <div><button class="accion" id="bCrear">Crear paquete</button></div>
+    </div>
+    <div class="zona" id="zona">Arrastre aquí imágenes (PNG, JPG o WEBP) o <input type="file" id="iArchivos" multiple accept=".png,.jpg,.jpeg,.webp"></div>
+    <p class="suave">Recomendado: 1920×1080 o menos y menos de 1 MB por imagen. La TV tiene muy poca memoria libre.</p>
+    <p id="iMensaje"></p>
+    <div class="galeria" id="galeria"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const ENC = { "X-Monitor": "1" };
+const MESES = ["Enero · Día de Reyes","Febrero · Amor y amistad","Marzo · Primavera","Abril · Día del Niño",
+  "Mayo · Día de las Madres","Junio · Día del Padre","Julio · Verano","Agosto · Regreso a clases",
+  "Septiembre · Fiestas patrias","Octubre · Halloween","Noviembre · Día de Muertos","Diciembre · Navidad"];
+let paquetesCache = [];
+
+// ---------- pestañas
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("activo", x === b));
+  document.querySelectorAll(".pestana").forEach(p => p.classList.toggle("activa", p.id === b.dataset.p));
+});
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- estado
+async function cargarEstado() {
+  try {
+    const e = await (await fetch("/api/estado")).json();
+    $("#tFases").innerHTML = "<tr><th>Fase</th><th>Contenido</th><th>Estado</th></tr>" +
+      e.fases.map(f => `<tr><td>${esc(f.fase)}</td><td>${esc(f.contenido)}</td><td>${esc(f.estado)}</td></tr>`).join("");
+    $("#tApks").innerHTML = e.apks.length
+      ? "<tr><th>Archivo</th><th>Tamaño</th><th>Fecha</th></tr>" + e.apks.map(a => `<tr><td>${esc(a.nombre)}</td><td>${a.mb} MB</td><td>${esc(a.fecha)}</td></tr>`).join("")
+      : "<tr><td class='suave'>Todavía no hay APK.</td></tr>";
+    $("#docker").innerHTML = e.dockerOk ? `<span class="ok">Encendido (${esc(e.docker)})</span>` : `<span class="mal">${esc(e.docker)}</span>`;
+    const b = e.build;
+    $("#bCompilar").disabled = b.compilando || !e.dockerOk;
+    $("#estadoBuild").innerHTML = b.compilando ? " ⏳ Compilando…" :
+      b.resultado === 0 ? ' <span class="ok">✔ Terminó bien</span>' :
+      b.resultado != null ? ' <span class="mal">✘ Falló (vea el registro)</span>' : "";
+    if (b.log) { const L = $("#log"); const abajo = L.scrollTop + L.clientHeight >= L.scrollHeight - 20; L.textContent = b.log; if (abajo) L.scrollTop = L.scrollHeight; }
+    $("#gitInfo").textContent = `Rama: ${e.git.rama} · ${e.git.remoto}`;
+    $("#gitCommits").textContent = e.git.commits.join("\n");
+    $("#gitPend").textContent = e.git.pendientes.length ? e.git.pendientes.join("\n") : "Ninguno";
+    $("#bitacora").textContent = e.bitacora;
+    $("#actualizado").textContent = "Actualizado " + new Date().toLocaleTimeString("es-MX");
+  } catch { $("#actualizado").textContent = "Sin conexión con el monitor"; }
+}
+$("#bCompilar").onclick = async () => {
+  const r = await (await fetch("/api/compilar", { method:"POST", headers:ENC })).json();
+  $("#estadoBuild").textContent = " " + r.mensaje; cargarEstado();
+};
+
+// ---------- imágenes
+async function cargarPaquetes() {
+  paquetesCache = await (await fetch("/api/paquetes")).json();
+  const sel = $("#iPaquete"), previo = sel.value;
+  sel.innerHTML = paquetesCache.length ? paquetesCache.map(p => `<option value="${p.tipo}/${esc(p.nombre)}">${esc(p.nombre)} (${p.tipo})</option>`).join("")
+                                       : "<option value=''>— cree un paquete —</option>";
+  if ([...sel.options].some(o => o.value === previo)) sel.value = previo;
+  const fondo = $("#vFondo"), fPrev = fondo.value;
+  fondo.innerHTML = "<option value=''>Dibujado (Fase 1)</option>" + paquetesCache.flatMap(p =>
+    p.imagenes.map(i => `<option value="${esc(i.url)}">${esc(p.nombre)} / ${esc(i.nombre)}</option>`)).join("");
+  if ([...fondo.options].some(o => o.value === fPrev)) fondo.value = fPrev;
+  mostrarGaleria();
+}
+function paqueteActual() {
+  const [tipo, nombre] = ($("#iPaquete").value || "/").split("/");
+  return paquetesCache.find(p => p.tipo === tipo && p.nombre === nombre);
+}
+function mostrarGaleria() {
+  const p = paqueteActual();
+  $("#galeria").innerHTML = !p ? "" : p.imagenes.length ? p.imagenes.map(i => `
+    <div class="foto"><img src="${esc(i.url)}" loading="lazy" onload="medir(this)">
+      <div><span title="${esc(i.nombre)}">${esc(i.nombre)} · ${i.kb} KB <span class="dim"></span></span>
+        <button class="sec" onclick="borrar('${esc(i.url)}')">Borrar</button></div></div>`).join("")
+    : "<p class='suave'>Este paquete todavía no tiene imágenes.</p>";
+}
+function medir(img) {
+  const d = img.parentElement.querySelector(".dim"), w = img.naturalWidth, h = img.naturalHeight;
+  d.textContent = `· ${w}×${h}`; if (w > 1920 || h > 1080) d.className = "dim aviso";
+}
+async function borrar(url) {
+  if (!confirm("¿Borrar esta imagen de la carpeta del proyecto?")) return;
+  await fetch(url, { method:"DELETE", headers:ENC }); cargarPaquetes();
+}
+$("#iPaquete").onchange = mostrarGaleria;
+$("#bCrear").onclick = async () => {
+  const nombre = $("#iNuevo").value.trim(), tipo = $("#iTipo").value;
+  const r = await (await fetch("/api/paquetes", { method:"POST", headers:{...ENC, "Content-Type":"application/json"}, body:JSON.stringify({tipo, nombre}) })).json();
+  $("#iMensaje").innerHTML = r.ok ? `<span class="ok">Paquete "${esc(nombre)}" creado.</span>` : `<span class="mal">${esc(r.error)}</span>`;
+  await cargarPaquetes(); if (r.ok) { $("#iPaquete").value = `${tipo}/${nombre}`; mostrarGaleria(); }
+};
+async function subir(archivos) {
+  const p = paqueteActual();
+  if (!p) { $("#iMensaje").innerHTML = "<span class='mal'>Primero cree o elija un paquete.</span>"; return; }
+  for (const f of archivos) {
+    const r = await (await fetch("/api/subir", { method:"POST", body:f,
+      headers:{...ENC, "X-Tipo":p.tipo, "X-Paquete":p.nombre, "X-Nombre":encodeURIComponent(f.name)} })).json();
+    $("#iMensaje").innerHTML = r.ok ? `<span class="ok">Subida: ${esc(r.nombre)}</span>` : `<span class="mal">${esc(f.name)}: ${esc(r.error)}</span>`;
+  }
+  cargarPaquetes();
+}
+$("#iArchivos").onchange = e => subir(e.target.files);
+const zona = $("#zona");
+zona.ondragover = e => { e.preventDefault(); zona.classList.add("encima"); };
+zona.ondragleave = () => zona.classList.remove("encima");
+zona.ondrop = e => { e.preventDefault(); zona.classList.remove("encima"); subir(e.dataTransfer.files); };
+
+// ---------- vista previa (mismas medidas que ui/Inicio.kt; 1 dp = 2 px en 1080p)
+$("#vMes").innerHTML = MESES.map((m, i) => `<option value="${i}">${m}</option>`).join("");
+$("#vMes").value = new Date().getMonth();
+const EMOJI = { DESPEJADO:"☀️", NUBLADO:"☁️", NIEBLA:"🌫️", LLUVIA:"🌧️", TORMENTA:"⛈️", NIEVE:"❄️" };
+const TEXTO = { DESPEJADO:"Despejado", NUBLADO:"Nublado", NIEBLA:"Neblina", LLUVIA:"Lluvia", TORMENTA:"Tormenta", NIEVE:"Nieve" };
+let lugar = JSON.parse(localStorage.getItem("lugar") || '{"nombre":"Ciudad de México","lat":19.43,"lon":-99.13}');
+let climaReal = null, imgFondo = null;
+
+function tipoDeCodigo(c) { // igual que ServicioClima.tipoDeCodigo
+  if (c <= 1) return "DESPEJADO"; if (c <= 3) return "NUBLADO"; if (c === 45 || c === 48) return "NIEBLA";
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return "LLUVIA";
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "NIEVE"; if (c >= 95) return "TORMENTA"; return "NUBLADO";
+}
+async function traerClima() {
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${lugar.lat}&longitude=${lugar.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`;
+    const c = (await (await fetch(u)).json()).current;
+    climaReal = { temp: Math.round(c.temperature_2m), tipo: tipoDeCodigo(c.weather_code), dia: c.is_day === 1 };
+  } catch { climaReal = null; }
+}
+$("#bBuscar").onclick = async () => {
+  const q = $("#vBuscar").value.trim(); if (!q) return;
+  const r = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=es&format=json`)).json();
+  const s = $("#vLugares"); const lista = r.results || [];
+  s.innerHTML = lista.length ? "<option value=''>Elija…</option>" + lista.map((l, i) => `<option value="${i}">${esc(l.name)} · ${esc([l.admin1, l.country].filter(Boolean).join(", "))}</option>`).join("")
+                             : "<option>No se encontró</option>";
+  s.style.display = ""; s.onchange = async () => {
+    const l = lista[s.value]; if (!l) return;
+    lugar = { nombre:l.name, lat:l.latitude, lon:l.longitude }; localStorage.setItem("lugar", JSON.stringify(lugar));
+    await traerClima();
+  };
+};
+$("#vFondo").onchange = () => {
+  const u = $("#vFondo").value; imgFondo = null;
+  if (u) { const im = new Image(); im.onload = () => imgFondo = im; im.src = u; }
+};
+
+function horaVista() {
+  const v = $("#vHora").value, d = new Date();
+  if (v === "dia") d.setHours(10, 0); else if (v === "tarde") d.setHours(18, 0); else if (v === "noche") d.setHours(22, 0);
+  const mes = +$("#vMes").value; // el mes elegido en la lista
+  if (mes !== d.getMonth()) { d.setDate(Math.min(d.getDate(), 28)); d.setMonth(mes); }
+  return d;
+}
+function momento(d) { const m = d.getHours() * 60 + d.getMinutes(); return m >= 360 && m < 1020 ? "DIA" : m >= 1020 && m < 1170 ? "TARDE" : "NOCHE"; }
+function horaDoce(d) { const h = d.getHours() % 12 || 12; return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${d.getHours() < 12 ? "AM" : "PM"}`; }
+
+const APPS = ["App de video", "Música", "Películas", "Series", "Deportes", "Noticias", "Fotos", "Navegador", "Juegos", "Ajustes TV"];
+const COLORES = ["#c62828","#6a1b9a","#283593","#00838f","#2e7d32","#ef6c00","#ad1457","#4527a0","#00695c","#5d4037"];
+const gotas = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), v: 0.6 + Math.random() * 0.6 }));
+
+function dibujar(t) {
+  const cv = $("#lienzo"), g = cv.getContext("2d"), W = 1920, H = 1080, dp = 2;
+  const d = horaVista(), mo = momento(d);
+  const tipoClima = $("#vClima").value === "real" ? (climaReal?.tipo ?? null) : $("#vClima").value;
+  // --- fondo (FondoEstatico)
+  if (imgFondo) {
+    const s = Math.max(W / imgFondo.width, H / imgFondo.height);
+    g.drawImage(imgFondo, (W - imgFondo.width * s) / 2, (H - imgFondo.height * s) / 2, imgFondo.width * s, imgFondo.height * s);
+  } else {
+    const cielo = { DIA:["#1E6FB8","#7FC4EC"], TARDE:["#3B2667","#E9716B","#F6C177"], NOCHE:["#050B1F","#0B1D3A","#1B3A66"] }[mo];
+    const gr = g.createLinearGradient(0, 0, 0, H); cielo.forEach((c, i) => gr.addColorStop(i / (cielo.length - 1), c));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.9; g.fillStyle = mo === "NOCHE" ? "#F4F1DE" : "#FFD54F";
+    g.beginPath(); g.arc(W * 0.84, H * 0.30, H * 0.06, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = { DIA:"#2E7D32", TARDE:"#4A2C4F", NOCHE:"#0A1428" }[mo];
+    g.beginPath(); g.moveTo(0, H * 0.82); g.quadraticCurveTo(W * 0.2, H * 0.70, W * 0.42, H * 0.84);
+    g.quadraticCurveTo(W * 0.65, H * 0.72, W, H * 0.80); g.lineTo(W, H); g.lineTo(0, H); g.fill();
+  }
+  // lluvia / nieve de muestra (la animación real llega en la Fase 3)
+  if (tipoClima === "LLUVIA" || tipoClima === "TORMENTA" || tipoClima === "NIEVE") {
+    const nieve = tipoClima === "NIEVE";
+    g.strokeStyle = "rgba(200,220,255,0.55)"; g.fillStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 2;
+    for (const p of gotas) {
+      const y = ((p.y + t / 1000 * p.v * (nieve ? 0.08 : 0.9)) % 1) * H, x = p.x * W;
+      if (nieve) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }
+      else { g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 28); g.stroke(); }
+    }
+    if (tipoClima === "TORMENTA" && (t % 4000) < 90) { g.fillStyle = "rgba(255,255,255,0.35)"; g.fillRect(0, 0, W, H); }
+  }
+  g.fillStyle = "rgba(0,0,0,0.25)"; g.fillRect(0, 0, W, H);
+
+  // --- barra superior
+  const px = 48 * dp, py = 27 * dp;
+  g.fillStyle = "#fff"; g.textBaseline = "top"; g.font = `bold ${44 * dp}px "Segoe UI", sans-serif`;
+  g.fillText(horaDoce(d), px, py);
+  let fecha = d.toLocaleDateString("es-MX", { weekday:"long", day:"numeric", month:"long" }).replace(",", "");
+  fecha = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+  g.fillStyle = "rgba(255,255,255,0.85)"; g.font = `${18 * dp}px "Segoe UI", sans-serif`; g.fillText(fecha, px, py + 60 * dp);
+  // botón ajustes
+  g.font = `${18 * dp}px "Segoe UI", sans-serif`;
+  const tb = "⚙ Ajustes", wb = g.measureText(tb).width + 40 * dp, xb = W - px - wb, yb = py + 20 * dp;
+  g.fillStyle = "rgba(255,255,255,0.2)"; redondeado(g, xb, yb, wb, 46 * dp, 23 * dp); g.fill();
+  g.fillStyle = "#fff"; g.fillText(tb, xb + 20 * dp, yb + 11 * dp);
+  // clima
+  g.textAlign = "right"; const xc = xb - 24 * dp;
+  if (tipoClima) {
+    const temp = $("#vClima").value === "real" ? climaReal.temp : 22;
+    const em = tipoClima === "DESPEJADO" && mo === "NOCHE" ? "🌙" : EMOJI[tipoClima];
+    g.font = `${32 * dp}px "Segoe UI Emoji", "Segoe UI", sans-serif`; g.fillStyle = "#fff"; g.fillText(`${em} ${temp}°C`, xc, py + 8 * dp);
+    g.font = `${16 * dp}px "Segoe UI", sans-serif`; g.fillStyle = "rgba(255,255,255,0.85)"; g.fillText(`${TEXTO[tipoClima]} · ${lugar.nombre}`, xc, py + 54 * dp);
+  } else {
+    g.font = `${16 * dp}px "Segoe UI", sans-serif`; g.fillStyle = "rgba(255,255,255,0.6)"; g.fillText(`Clima · ${lugar.nombre}`, xc, py + 30 * dp);
+  }
+  g.textAlign = "left";
+
+  // --- cuadrícula 5 columnas (la primera app con foco)
+  const top = py + 88 * dp + 16 * dp + 16 * dp, izq = px + 8 * dp, ancho = W - 2 * px - 16 * dp;
+  const col = (ancho - 4 * 24 * dp) / 5, alto = col * 9 / 16;
+  APPS.forEach((n, i) => {
+    const c = i % 5, f = Math.floor(i / 5), x = izq + c * (col + 24 * dp), y = top + f * (alto + 8 * dp + 20 * dp + 20 * dp);
+    const foco = i === 0, s = foco ? 1.1 : 1, cx = x + col / 2, cy = y + alto / 2, w = col * s, h = alto * s;
+    g.fillStyle = COLORES[i]; redondeado(g, cx - w / 2, cy - h / 2, w, h, 12 * dp); g.fill();
+    if (foco) { g.strokeStyle = "#fff"; g.lineWidth = 3 * dp; g.stroke(); }
+    g.fillStyle = "rgba(255,255,255,0.9)"; g.font = `bold ${30 * dp}px "Segoe UI", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(n[0], cx, cy);
+    g.font = `${14 * dp}px "Segoe UI", sans-serif`; g.textBaseline = "top"; g.fillStyle = foco ? "#fff" : "rgba(255,255,255,0.75)";
+    g.fillText(n, cx, y + alto + 8 * dp + (foco ? 6 : 0)); g.textAlign = "left";
+  });
+  requestAnimationFrame(dibujar);
+}
+function redondeado(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// ---------- arranque
+cargarEstado(); setInterval(cargarEstado, 3000);
+cargarPaquetes(); traerClima(); setInterval(traerClima, 30 * 60000);
+requestAnimationFrame(dibujar);
+</script>
+</body>

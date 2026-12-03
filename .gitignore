@@ -19,3 +19,6 @@ dist/
 .idea/
 *.iml
 .DS_Store
+
+# Kotlin 2 (sesion de compilacion)
+.kotlin/

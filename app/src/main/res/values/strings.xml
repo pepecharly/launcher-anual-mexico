@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Launcher Anual</string>
+    <string name="servicio_nombre">Launcher Anual: botón Inicio</string>
+    <string name="servicio_descripcion">Al presionar Inicio en el control, abre Launcher Anual en lugar del inicio de Amazon. No lee el contenido de la pantalla.</string>
+</resources>
