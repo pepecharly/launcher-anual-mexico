@@ -1,0 +1,21 @@
+# Privado
+CLAUDE.local.md
+.claude/settings.local.json
+*.keystore
+*.jks
+keystore.properties
+local.properties
+
+# Paquetes de tema personales (con derechos de autor)
+themes-private/
+
+# Compilación
+.gradle/
+build/
+**/build/
+dist/
+*.apk
+*.aab
+.idea/
+*.iml
+.DS_Store

@@ -1,0 +1,36 @@
+# Bitácora del proyecto
+
+Registro de cada paso, con fecha, para poder repetirlo.
+
+## 03-dic-2026: Arranque
+
+1. La idea nació en el proyecto de la red de casa (`C:\Proyectos\WiFi`), al personalizar una TV Amazon Fire TV:
+   - Projectivy funciona, pero tarda en aparecer y se ven los anuncios de Amazon.
+   - El usuario quería que el fondo cambiara por temporada, hora y clima.
+2. Se revisaron otros launchers como referencia:
+   - DumbTV, LTvLauncher y PLUI;
+   - CleanYourTV, cuyo launcher no aplica a Fire TV;
+   - Grand Line, de One Piece.
+3. Se definió el alcance de la versión 1 (fases 1, 2, 3 y 6) y se dejaron para la versión 2 el VPS, las fotos y Alexa.
+4. Se revisó la PC:
+   - **ya instalado:** Docker, Git, Node, Python y ADB;
+   - **faltan:** Java, el Android SDK y GitHub CLI.
+   - Se decidió compilar dentro de Docker para no instalar Java ni el SDK en Windows.
+5. Se creó esta carpeta con `CLAUDE.md` (contexto), `CLAUDE.local.md` (datos privados, no se sube), `.gitignore` y esta bitácora.
+
+**Siguiente paso:** abrir Claude Code en esta carpeta y resolver las "decisiones abiertas" de `CLAUDE.md`. Después empieza la Fase 1.
+
+## 03-dic-2026: Decisiones y repositorio
+
+1. Se resolvieron las decisiones abiertas con el usuario:
+   - **Docker:** aprobado crear la imagen de compilación (~2.5 GB).
+   - **GitHub:** repositorio **público** con licencia **MIT**, abierto a aportaciones.
+   - **Nombre de paquete:** `io.github.granmasterjc.launcher`.
+2. Se agregaron `README.md`, `LICENSE` y `docs/PLAN.md`.
+3. Se creó el repositorio `pepecharly/launcher-anual-mexico` usando la API de GitHub con la sesión guardada de git (no se instaló GitHub CLI).
+
+## 03-dic-2026: Reinicio de la PC y subida a GitHub
+
+1. Se reinició la PC; se volvió a arrancar Docker Desktop.
+2. Se revisó qué cuenta de GitHub tiene sesión en esta PC: es **pepecharly** (no GranMasterJC). El repositorio quedó en `github.com/pepecharly/launcher-anual-mexico`. El usuario decidió usar esa cuenta.
+3. Para no publicar el correo personal, los commits de este proyecto usan el correo privado de GitHub (`...@users.noreply.github.com`).
